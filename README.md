@@ -1,13 +1,15 @@
 # Tecnoweb — Plataforma de evaluación de talento (UAGRM)
 
-Monorepo **talento-uagrm**: API Laravel (**tecnoweb-api**) + frontend React (**tecnoweb-app**) + láminas (**TIPOS-DE-TEST**).
+Repositorio: **https://github.com/beimarM1/talento-uagrm**
+
+Monorepo: API Laravel (**tecnoweb-api**) + frontend React (**tecnoweb-app**) + láminas y escaneos (**TIPOS-DE-TEST**). No se versionan `vendor/` ni `node_modules/`; instálalos con Composer y npm.
 
 ```bash
 git clone https://github.com/beimarM1/talento-uagrm.git
 cd talento-uagrm
 ```
 
-Sigue esta guía en orden para tener el software en tu laptop con catálogos, bancos de preguntas y datos de demostración.
+Sigue esta guía para tener el software en tu laptop con catálogos, bancos de preguntas y datos de demostración.
 
 ## Requisitos
 
@@ -26,11 +28,11 @@ En Windows puedes usar [Laragon](https://laragon.org/), WSL2 o instalaciones nat
 Clona **todo** el monorepo (no solo una subcarpeta). Varios seeders copian imágenes desde rutas relativas al hermano `TIPOS-DE-TEST`:
 
 ```
-talento-uagrm/
-├── README.md
+PROYECTO-WEB-GRUPAL/
+├── README.md                 ← esta guía
 ├── tecnoweb-api/             ← Laravel 13, API REST
 ├── tecnoweb-app/             ← React + Vite
-└── TIPOS-DE-TEST/            ← láminas (seeders leen ../TIPOS-DE-TEST desde la API)
+└── TIPOS-DE-TEST/            ← láminas de tests (aptitudes específicas, personalidad, etc.)
 ```
 
 Si falta `TIPOS-DE-TEST`, el `db:seed` principal igual carga textos (16PF, TMMS-24, etc.), pero **fallarán o quedarán incompletos** los bancos que dependen de escaneos (codificación, laberintos, analogías, dominós, etc.).
