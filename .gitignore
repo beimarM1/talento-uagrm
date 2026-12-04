@@ -1,0 +1,5 @@
+# Contenido local del workspace que no va al monorepo talento-uagrm
+*.docx
+/docs/
+/scripts/
+/inf513-proyecto2/

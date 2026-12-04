@@ -1,0 +1,13 @@
+/* El orden importa: define la cascada entre reglas de igual especificidad. */
+@import './estilos/variables.css';
+@import './estilos/base.css';
+@import './estilos/botones.css';
+@import './estilos/encabezado.css';
+@import './estilos/bienvenida.css';
+@import './estilos/componentes.css';
+@import './estilos/formularios.css';
+@import './estilos/acceso.css';
+@import './estilos/mi-cuenta.css';
+@import './estilos/panel.css';
+@import './estilos/postulaciones.css';
+@import './estilos/evaluacion.css';

@@ -1,0 +1,411 @@
+/* ==========================================================================
+   Postulaciones y Filtro PPA (Flujo A)
+   ========================================================================== */
+
+.postulaciones-listado__cabecera {
+  display: grid;
+  gap: 0.85rem;
+  margin-bottom: 1.25rem;
+}
+
+.postulaciones-listado__pestañas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.postulaciones-listado__barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem 1rem;
+}
+
+.postulaciones-listado__buscar {
+  position: relative;
+  display: flex;
+  flex: 1 1 16rem;
+  min-width: min(100%, 18rem);
+  max-width: 100%;
+}
+
+.postulaciones-listado__buscar svg {
+  position: absolute;
+  inset-inline-start: 0.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--texto-suave);
+  pointer-events: none;
+}
+
+.postulaciones-listado__buscar input {
+  width: 100%;
+  min-height: 2.25rem;
+  padding: 0.35rem 0.75rem 0.35rem 2.5rem;
+  font-size: 0.9rem;
+}
+
+.postulaciones-listado__filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  flex: 1 1 auto;
+  justify-content: flex-end;
+}
+
+.postulaciones-listado__codigo {
+  color: var(--primario);
+}
+
+.postulaciones-listado__nombre {
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.postulaciones-listado__meta {
+  margin-top: 0.1rem;
+  font-size: 0.85rem;
+  color: var(--texto-suave);
+  line-height: 1.35;
+}
+
+.postulaciones-listado__detalle-avance {
+  margin: 0.25rem 0 0;
+  max-width: 16rem;
+  font-size: 0.82rem;
+  line-height: 1.35;
+  color: var(--texto-suave);
+}
+
+.postulaciones-listado__etapa {
+  font-size: 0.9rem;
+  line-height: 1.35;
+  color: var(--texto);
+}
+
+.tabla--postulaciones th,
+.tabla--postulaciones td {
+  padding: 0.45rem 0.75rem;
+  vertical-align: top;
+}
+
+.tabla--postulaciones tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+@media (max-width: 900px) {
+  .postulaciones-listado__barra {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .postulaciones-listado__filtros {
+    justify-content: flex-start;
+  }
+}
+
+.filtro-ppa {
+  margin: 1rem 0;
+  padding: 0.85rem 1rem;
+  border-radius: var(--radio-chico);
+  border: 1px solid var(--borde);
+  background: var(--superficie-suave);
+}
+
+.filtro-ppa--cumple {
+  border-color: var(--exito);
+  background: var(--exito-suave);
+}
+
+.filtro-ppa--rechazo {
+  border-color: var(--error);
+  background: var(--error-suave);
+}
+
+.filtro-ppa__comparacion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.5rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  margin-bottom: 0.35rem;
+}
+
+.filtro-ppa__estado {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.9rem;
+  margin: 0;
+}
+
+.filtro-ppa--cumple .filtro-ppa__estado {
+  color: var(--exito);
+  font-weight: 500;
+}
+
+.filtro-ppa--rechazo .filtro-ppa__estado {
+  color: var(--error);
+  font-weight: 500;
+}
+
+.postulacion-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.postulacion-item__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.postulacion-item__etapas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.etapa-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: var(--radio-chico);
+  font-size: 0.8rem;
+  font-weight: 600;
+  border: 1px solid var(--borde);
+  background: var(--superficie);
+}
+
+.etapa-chip--aprobada {
+  border-color: var(--exito);
+  background: var(--exito-suave);
+  color: var(--exito);
+}
+
+.etapa-chip--pendiente {
+  border-color: var(--destacado);
+  background: var(--destacado-suave);
+  color: var(--destacado);
+}
+
+.etapa-chip--bloqueada {
+  border-color: var(--borde);
+  background: var(--superficie-suave);
+  color: var(--texto-suave);
+  opacity: 0.7;
+}
+
+.etapa-chip--revision {
+  border-color: var(--info);
+  background: var(--info-suave);
+  color: var(--info);
+}
+
+.etapa-chip--reprobada {
+  border-color: var(--error);
+  background: var(--error-suave);
+  color: var(--error);
+}
+
+.convocatoria--inscrito {
+  border-color: var(--exito);
+  background: linear-gradient(180deg, var(--exito-suave) 0%, var(--superficie) 4rem);
+}
+
+.convocatoria--inscrito .convocatoria__pie {
+  margin-top: 0.75rem;
+}
+
+/* ==========================================================================
+   Gestión de Requisitos Documentales y Detalle de Postulación
+   ========================================================================== */
+
+.etapas-rejilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 0.75rem;
+  margin: 1rem 0 2rem;
+}
+
+.etapa-tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.9rem;
+  border-radius: var(--radio-chico);
+  border: 1px solid var(--borde);
+  background: var(--superficie);
+}
+
+.etapa-tarjeta--aprobada {
+  border-color: var(--exito);
+  background: var(--exito-suave);
+}
+
+.etapa-tarjeta--en-revision {
+  border-color: var(--destacado);
+  background: var(--destacado-suave);
+}
+
+.etapa-tarjeta--pendiente {
+  border-color: var(--borde);
+  background: var(--superficie-suave);
+}
+
+.etapa-tarjeta--bloqueada {
+  opacity: 0.6;
+  background: var(--superficie-suave);
+}
+
+.requisitos-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-top: 1rem;
+  list-style: none;
+  padding: 0;
+}
+
+.requisito-card {
+  padding: 1.25rem;
+  border-radius: var(--radio);
+  border: 1px solid var(--borde);
+  background: var(--superficie);
+  box-shadow: var(--sombra);
+}
+
+.requisito-card__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.requisito-card__info {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.requisito-card__archivo-subido {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.85rem 1rem;
+  border-radius: var(--radio-chico);
+  background: var(--superficie-suave);
+  border: 1px solid var(--borde);
+}
+
+.requisito-card__subida-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.requisito-card__subida-form input[type="file"] {
+  flex: 1 1 250px;
+  background: var(--superficie-suave);
+  padding: 0.4rem;
+  font-size: 0.9rem;
+}
+
+.requisito-card__file {
+  flex: 1 1 220px;
+  cursor: pointer;
+}
+
+.requisito-card__file input[type='file'] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+}
+
+.requisito-card__file-text {
+  display: inline-block;
+  padding: 0.55rem 1rem;
+  border: 1px dashed var(--borde);
+  border-radius: var(--radio-chico);
+  background: var(--superficie-suave);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.requisito-card__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.requisito-previa {
+  margin: 0 0 1rem;
+  padding: 1rem;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-chico);
+  background: var(--superficie-suave);
+}
+
+.requisito-previa__titulo {
+  margin: 0 0 0.35rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--texto-suave);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.requisito-previa__meta {
+  margin: 0 0 0.75rem;
+  font-size: 0.9rem;
+  color: var(--texto);
+}
+
+.requisito-previa__meta strong {
+  word-break: break-word;
+}
+
+.requisito-previa__imagen {
+  display: block;
+  max-width: 100%;
+  max-height: 280px;
+  margin: 0 auto;
+  border-radius: var(--radio-chico);
+  border: 1px solid var(--borde);
+  object-fit: contain;
+  background: var(--superficie);
+}
+
+.requisito-previa__pdf {
+  width: 100%;
+  height: min(360px, 50vh);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-chico);
+  background: var(--superficie);
+}
+
+.requisito-previa__cargando,
+.requisito-previa__error,
+.requisito-previa__generico {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--texto-suave);
+}
+
+.requisito-previa__error {
+  color: var(--error);
+}

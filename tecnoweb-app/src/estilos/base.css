@@ -1,0 +1,124 @@
+/* ==========================================================================
+   Base
+   ========================================================================== */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100svh;
+  background: var(--fondo);
+}
+
+#root {
+  min-height: 100svh;
+}
+
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  width: 100%;
+}
+
+.app-shell__principal,
+main {
+  flex: 1 1 auto;
+  width: 100%;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0 0 0.5rem;
+  line-height: 1.2;
+  color: var(--texto);
+}
+
+h1 {
+  font-size: clamp(1.9rem, calc(4.5vw * var(--escala-texto)), 2.75rem);
+  letter-spacing: -0.02em;
+}
+
+h2 {
+  font-size: 1.5rem;
+}
+
+h3 {
+  font-size: 1.1rem;
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: var(--primario);
+}
+
+a:hover {
+  color: var(--primario-hover);
+}
+
+:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}
+
+.contenedor {
+  width: 100%;
+  max-width: 1120px;
+  margin-inline: auto;
+  padding-inline: 16px;
+}
+
+.contenedor--angosto {
+  max-width: 760px;
+}
+
+.contenedor--perfil-ideal {
+  max-width: min(1120px, 96vw);
+}
+
+.contenedor--informe {
+  max-width: 1320px;
+  padding-inline: clamp(12px, 2.5vw, 28px);
+}
+
+.seccion {
+  padding-block: 2.5rem;
+}
+
+.seccion__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+}
+
+.seccion__descripcion {
+  margin-bottom: 1.5rem;
+  color: var(--texto-suave);
+  max-width: 65ch;
+}
+
+.titulo-pagina {
+  font-size: clamp(1.6rem, calc(4vw * var(--escala-texto)), 2.1rem);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
