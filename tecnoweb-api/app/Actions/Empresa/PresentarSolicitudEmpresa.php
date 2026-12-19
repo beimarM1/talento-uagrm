@@ -2,9 +2,10 @@
 
 namespace App\Actions\Empresa;
 
-use App\Actions\Empresa\CompletarDatosSolicitudEmpresa;
+use App\Actions\Informe\DespachoInforme;
 use App\Enums\EstadoEtapa;
 use App\Enums\EstadoPostulacion;
+use App\Enums\EstadoProceso;
 use App\Models\Postulacion;
 use App\Models\PostulacionEtapa;
 use App\Models\Proceso;
@@ -12,7 +13,8 @@ use Illuminate\Support\Facades\DB;
 
 class PresentarSolicitudEmpresa
 {
-    public function __construct(private ConfirmarPagoEmpresa $pagos) {}
+    public function __construct(private ConfirmarPagoEmpresa $pagos, private DespachoInforme $despacho) {}
+
     /**
      * @return array<string, mixed>
      */
@@ -35,14 +37,19 @@ class PresentarSolicitudEmpresa
                 ->where('proceso_id', $proceso->id)
                 ->orderBy('id')
                 ->get();
-            $claves = $postulaciones->isEmpty()
+            $claves = $postulaciones->isEmpty() || $proceso->estado !== EstadoProceso::EnCurso
                 ? collect()
                 : DB::table('talento.invitacion_postulacion')
                     ->whereIn('postulacion_id', $postulaciones->pluck('id'))
                     ->pluck('clave_temporal', 'postulacion_id')
                     ->mapWithKeys(fn ($clave, $id): array => [(int) $id => $clave]);
 
-            $accesos = $postulaciones->map(function (Postulacion $postulacion) use ($claves): array {
+            $proceso->loadMissing('etapas.etapa');
+            $historial = $this->despacho->historial($postulaciones->pluck('id'));
+            $accesos = $postulaciones->map(function (Postulacion $postulacion) use ($claves, $historial, $proceso, $contacto): array {
+                $postulacion->setRelation('proceso', $proceso);
+                $ultimo = $historial->get($postulacion->id)?->last();
+                $disponible = $this->despacho->disponible($postulacion, $ultimo, $contacto->persona->usuario_id);
                 $etapa = $postulacion->etapas
                     ->sortBy(fn (PostulacionEtapa $item): int => $item->procesoEtapa?->orden ?? 0)
                     ->first(fn (PostulacionEtapa $item): bool => in_array($item->estado?->value, [
@@ -58,6 +65,7 @@ class PresentarSolicitudEmpresa
                     'ci' => $postulacion->persona?->ci_numero,
                     'correo' => $postulacion->persona?->usuario?->correo,
                     'clave_temporal' => $claves->get($postulacion->id),
+                    'estado_informe' => $disponible ? $ultimo->estado : 'PENDIENTE',
                     'estado_evaluacion' => $this->etiquetaEvaluacion($postulacion, $etapa),
                 ];
             })->all();

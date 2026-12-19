@@ -44,8 +44,34 @@ class EstadisticasController extends Controller
             ],
             'actividad' => $actividad,
             'paginas' => $paginas,
+            'seleccion' => $this->indicadoresSeleccion(),
             'postulaciones' => $this->postulacionesPorEtapa(),
         ]]);
+    }
+
+    /** @return array<string, int|float> */
+    private function indicadoresSeleccion(): array
+    {
+        $postulaciones = DB::table('talento.postulacion')->count();
+        $seleccionados = DB::table('talento.ranking_resultado as rr')
+            ->join('talento.postulacion as p', 'p.id', 'rr.postulacion_id')
+            ->where('rr.visible', true)->whereNotNull('rr.publicado_en')->where('p.estado', 'APROBADA')->count();
+
+        return [
+            'candidatos' => DB::table('talento.usuario as u')->join('talento.rol as rol', 'rol.id', 'u.rol_id')
+                ->join('talento.persona as persona', 'persona.usuario_id', 'u.id')
+                ->whereIn('rol.codigo', ['EGRESADO', 'CANDIDATO_EXTERNO'])->count(),
+            'empresas' => DB::table('talento.empresa')->count(),
+            'convocatorias' => DB::table('talento.proceso')->where('tipo', 'TALENTO')
+                ->whereIn('estado', ['ABIERTO', 'EN_EVALUACION', 'CERRADO', 'INFORME_EMITIDO'])->count(),
+            'postulaciones' => $postulaciones,
+            'evaluaciones' => DB::table('talento.resultado_prueba as r')
+                ->join('talento.proceso_prueba as pp', 'pp.id', 'r.proceso_prueba_id')
+                ->join('talento.proceso_etapa as pe', 'pe.id', 'pp.proceso_etapa_id')->where('pe.activa', true)->count(),
+            'seleccionados' => $seleccionados,
+            'despachados' => DB::table('talento.historial_informe')->where('estado', 'DESPACHADO')->count(),
+            'tasa' => $postulaciones ? round(100 * $seleccionados / $postulaciones, 2) : 0,
+        ];
     }
 
     /**

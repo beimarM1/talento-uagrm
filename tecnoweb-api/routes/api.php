@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\V1\Admin\EstadisticasController;
 use App\Http\Controllers\Api\V1\Admin\FacultadController;
 use App\Http\Controllers\Api\V1\Admin\PerfilIdealController;
 use App\Http\Controllers\Api\V1\Admin\PreguntaAdminController;
+use App\Http\Controllers\Api\V1\Admin\ReporteController;
 use App\Http\Controllers\Api\V1\Admin\SolicitudEmpresaController;
 use App\Http\Controllers\Api\V1\Admin\UsuarioAdminController;
 use App\Http\Controllers\Api\V1\AutenticacionController;
@@ -110,6 +111,9 @@ Route::prefix('v1')->group(function () {
                 Route::get('postulaciones/{postulacion}/resultado-final', [SeleccionController::class, 'resultadoPostulante'])
                     ->whereNumber('postulacion')
                     ->name('postulaciones.resultado-final-evaluador');
+                Route::get('informes', [InformePostulacionController::class, 'index'])->name('informes.index');
+                Route::post('postulaciones/{postulacion}/informe', [InformePostulacionController::class, 'avanzar'])
+                    ->whereNumber('postulacion')->name('informes.avanzar');
                 Route::get('postulaciones/{postulacion}/informe', [InformePostulacionController::class, 'show'])
                     ->whereNumber('postulacion')
                     ->name('postulaciones.informe');
@@ -152,7 +156,11 @@ Route::prefix('v1')->group(function () {
 
         Route::prefix('admin')->name('admin.')->group(function () {
             Route::get('bitacora', BitacoraController::class)->middleware('permiso:bitacora.ver')->name('bitacora');
-            Route::get('estadisticas', EstadisticasController::class)->middleware('permiso:estadisticas.ver')->name('estadisticas');
+            Route::middleware('permiso:estadisticas.ver')->group(function () {
+                Route::get('estadisticas', EstadisticasController::class)->name('estadisticas');
+                Route::get('reportes', [ReporteController::class, 'catalogo'])->name('reportes.catalogo');
+                Route::get('reportes/{codigo}', [ReporteController::class, 'show'])->name('reportes.show');
+            });
 
             Route::middleware('permiso:facultades.gestionar')->group(function () {
                 Route::apiResource('facultades', FacultadController::class)
@@ -229,6 +237,8 @@ Route::prefix('v1')->group(function () {
             Route::post('solicitudes/{proceso}/simular-pago', [PagoEmpresaController::class, 'simular'])->whereNumber('proceso')->name('solicitudes.simular-pago');
             Route::post('solicitudes/{proceso}/datos-solicitud', [CompletarDatosSolicitudController::class, 'store'])->whereNumber('proceso')->name('solicitudes.datos');
             Route::post('solicitudes/{proceso}/candidatos', [CandidatosEmpresaController::class, 'store'])->whereNumber('proceso')->name('solicitudes.candidatos');
+            Route::post('postulaciones/{postulacion}/informe/recepcion', [PanelEmpresaController::class, 'recibir'])
+                ->whereNumber('postulacion')->name('informes.recibir');
             Route::get('postulaciones/{postulacion}/informe', [PanelEmpresaController::class, 'informe'])
                 ->whereNumber('postulacion')
                 ->name('postulaciones.informe');

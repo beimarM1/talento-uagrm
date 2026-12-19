@@ -5,12 +5,12 @@ namespace App\Http\Controllers\Api\V1\Empresa;
 use App\Actions\Empresa\CrearSolicitudEmpresa;
 use App\Actions\Empresa\DescartarBorradorEmpresa;
 use App\Actions\Empresa\PresentarSolicitudEmpresa;
-use App\Actions\Informe\ArmarInformePostulacion;
+use App\Actions\Informe\DespachoInforme;
 use App\Http\Controllers\Controller;
-use App\Models\Postulacion;
 use App\Models\Proceso;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 
 class PanelEmpresaController extends Controller
 {
@@ -19,7 +19,7 @@ class PanelEmpresaController extends Controller
         $procesos = $this->procesosDe($request);
 
         return response()->json([
-            'data' => $procesos->map(fn (Proceso $proceso) => $presentar->handle($proceso, $proceso->estado->value === 'EN_CURSO'))->values(),
+            'data' => $procesos->map(fn (Proceso $proceso) => $presentar->handle($proceso, in_array($proceso->estado->value, ['EN_CURSO', 'EN_EVALUACION', 'CERRADO', 'INFORME_EMITIDO'], true)))->values(),
         ]);
     }
 
@@ -40,7 +40,7 @@ class PanelEmpresaController extends Controller
         $this->autorizar($request, $proceso);
 
         return response()->json([
-            'data' => $presentar->handle($proceso, $proceso->estado->value === 'EN_CURSO'),
+            'data' => $presentar->handle($proceso, in_array($proceso->estado->value, ['EN_CURSO', 'EN_EVALUACION', 'CERRADO', 'INFORME_EMITIDO'], true)),
         ]);
     }
 
@@ -52,17 +52,20 @@ class PanelEmpresaController extends Controller
         return response()->json(['data' => ['ok' => true]]);
     }
 
-    public function informe(Request $request, int $postulacionId, ArmarInformePostulacion $armar): JsonResponse
+    public function informe(Request $request, int $postulacionId, DespachoInforme $despacho): JsonResponse
     {
-        $postulacion = Postulacion::query()->with('proceso.solicitud.contacto.persona')->findOrFail($postulacionId);
-        $dueno = $postulacion->proceso?->solicitud?->contacto?->persona?->usuario_id;
-        abort_unless($dueno === $request->user()->id, 403);
+        return response()->json(['data' => $despacho->consultarEmpresa($postulacionId, $request->user())]);
+    }
 
-        return response()->json(['data' => $armar->handle($postulacion)]);
+    public function recibir(Request $request, int $postulacionId, DespachoInforme $despacho): JsonResponse
+    {
+        $despacho->registrar($postulacionId, $request->user(), 'RECIBIDO');
+
+        return response()->json(['data' => ['estado' => 'RECIBIDO']]);
     }
 
     /**
-     * @return \Illuminate\Support\Collection<int, Proceso>
+     * @return Collection<int, Proceso>
      */
     private function procesosDe(Request $request)
     {

@@ -2,8 +2,7 @@
 
 namespace Tests\Feature\Empresa;
 
-use App\Actions\Empresa\ConfirmarPagoEmpresa;
-use App\Actions\Empresa\RegistrarCandidatosEmpresa;
+use App\Actions\Informe\ArmarInformePostulacion;
 use App\Enums\CodigoRol;
 use App\Enums\EstadoProceso;
 use App\Models\AsignacionPrueba;
@@ -11,6 +10,7 @@ use App\Models\Carrera;
 use App\Models\DimensionEvaluada;
 use App\Models\Proceso;
 use App\Models\Usuario;
+use Database\Seeders\PermisoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -108,8 +108,55 @@ class SolicitudEmpresaTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.0.accesos.0.correo', 'diego.rojas@externo.test');
 
-        $this->withToken($token)
-            ->getJson(route('empresa.postulaciones.informe', $postulacionId))
-            ->assertOk();
+        $informe = route('empresa.postulaciones.informe', $postulacionId);
+        $recibir = route('empresa.informes.recibir', $postulacionId);
+        $avanzar = route('evaluador.informes.avanzar', $postulacionId);
+        $listado = route('evaluador.informes.index');
+        $admin = Usuario::factory()->conRol(CodigoRol::Admin)->create();
+        $this->seed(PermisoSeeder::class);
+        $ayudante = Usuario::factory()->conRol(CodigoRol::Ayudante)->create();
+        $otra = Usuario::factory()->conRol(CodigoRol::Empresa)->create();
+        $this->actingAs($contacto, 'sanctum')->getJson($informe)->assertConflict()->assertJsonMissingPath('data');
+        $this->postJson($recibir)->assertConflict();
+        $this->getJson($listado)->assertForbidden();
+        $this->postJson($avanzar, ['estado' => 'GENERADO'])->assertForbidden();
+
+        $this->actingAs($admin, 'sanctum')->getJson($listado)->assertOk()
+            ->assertJsonPath('data.0.estado', 'PENDIENTE')->assertJsonPath('data.0.finalizada', false);
+        $this->postJson($avanzar, ['estado' => 'GENERADO'])->assertConflict();
+        $proceso->postulaciones()->firstOrFail()->etapas()->update(['estado' => 'APROBADA', 'finalizada_en' => now()]);
+        $this->postJson($avanzar, ['estado' => 'GENERADO'])->assertConflict();
+        $this->postJson($avanzar, ['estado' => 'DESPACHADO'])->assertConflict();
+
+        $this->mock(ArmarInformePostulacion::class)->shouldReceive('handle')->once()->andReturn([
+            'postulacion_id' => $postulacionId,
+            'completitud' => array_fill_keys(['personalidad_16pf_completa', 'habilidades_blandas_completa', 'inteligencia_completa', 'especificas_completas', 'entrevista_completa'], true),
+            'informe_ejecutivo' => ['tabla_ponderada' => [['puntaje_bruto' => 80]], 'totales' => ['puntaje_total' => 80]],
+        ]);
+        $this->actingAs($ayudante, 'sanctum')->postJson($avanzar, ['estado' => 'GENERADO'])->assertOk();
+        $this->getJson(route('evaluador.postulaciones.informe', $postulacionId))->assertOk()->assertJsonPath('data.informe_ejecutivo.totales.puntaje_total', 80);
+        $this->postJson($avanzar, ['estado' => 'APROBADO'])->assertForbidden();
+        $this->actingAs($admin, 'sanctum')->postJson($avanzar, ['estado' => 'APROBADO'])->assertConflict();
+        $this->actingAs($ayudante, 'sanctum')->postJson($avanzar, ['estado' => 'REVISADO', 'observaciones' => 'Revisión interna'])->assertOk();
+        $this->postJson($avanzar, ['estado' => 'APROBADO'])->assertForbidden();
+        $this->actingAs($admin, 'sanctum')->postJson($avanzar, ['estado' => 'APROBADO'])->assertOk();
+        $this->actingAs($contacto, 'sanctum')->getJson($informe)->assertConflict();
+        $this->actingAs($admin, 'sanctum')->postJson($avanzar, ['estado' => 'DESPACHADO'])->assertOk();
+        $this->postJson($avanzar, ['estado' => 'DESPACHADO'])->assertConflict();
+        $this->postJson($avanzar, ['estado' => 'RECIBIDO'])->assertUnprocessable();
+
+        $this->actingAs($otra, 'sanctum')->getJson($informe)->assertForbidden();
+        $this->postJson($recibir)->assertForbidden();
+        $this->actingAs($contacto, 'sanctum')->getJson(route('empresa.solicitudes.index'))
+            ->assertOk()->assertJsonPath('data.0.accesos.0.estado_informe', 'DESPACHADO');
+        $this->getJson($informe)->assertOk()->assertJsonPath('data.informe_ejecutivo.totales.puntaje_total', 80)
+            ->assertJsonMissingPath('data.historial');
+        $this->postJson($recibir)->assertOk();
+        $this->postJson($recibir)->assertConflict();
+        $this->getJson($informe)->assertOk()->assertJsonPath('data.estado_informe', 'RECIBIDO');
+        $this->actingAs($admin, 'sanctum')->getJson($listado)->assertOk()
+            ->assertJsonCount(5, 'data.0.historial')
+            ->assertJsonPath('data.0.historial.1.observaciones', 'Revisión interna')
+            ->assertJsonPath('data.0.historial.4.usuario_id', $contacto->id);
     }
 }
