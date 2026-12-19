@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Table('ranking_resultado')]
 #[Fillable([
     'proceso_id', 'postulacion_id', 'posicion', 'puntaje_total', 'es_top',
-    'visible', 'publicado_en', 'publicado_por',
+    'desglose', 'visible', 'publicado_en', 'publicado_por',
 ])]
 class RankingResultado extends Model
 {
@@ -22,6 +22,7 @@ class RankingResultado extends Model
     protected function casts(): array
     {
         return [
+            'desglose' => 'array',
             'posicion' => 'integer',
             'puntaje_total' => 'decimal:2',
             'es_top' => 'boolean',
@@ -54,4 +55,3 @@ class RankingResultado extends Model
         return $this->belongsTo(Usuario::class, 'publicado_por');
     }
 }
-

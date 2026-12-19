@@ -59,12 +59,13 @@ export async function obtenerRankingProceso(procesoId) {
 }
 
 /**
- * Publica y adjudica las plazas para el proceso.
+ * Consulta el informe de una postulación.
  */
 export async function obtenerInformePostulacion(postulacionId) {
   return (await pedir(`/evaluador/postulaciones/${postulacionId}/informe`)).data
 }
 
+/** Publica la selección confirmada por el evaluador. */
 export async function adjudicarSeleccionProceso(procesoId, datos = {}) {
   return await pedir(`/evaluador/procesos/${procesoId}/adjudicar`, {
     metodo: 'POST',

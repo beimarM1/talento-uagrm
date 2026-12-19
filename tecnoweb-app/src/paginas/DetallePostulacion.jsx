@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link, Navigate, useLocation, useParams } from 'react-router'
 import { obtenerBlobDocumento } from '../api/cliente.js'
 import { descargarDocumentoPostulacion, obtenerDetallePostulacion, obtenerResultadoFinal, subirDocumentoPostulacion } from '../api/egresado.js'
@@ -27,7 +27,6 @@ export default function DetallePostulacion() {
   const [mostrarModalCv, setMostrarModalCv] = useState(false)
   const [mostrarModalEntrevista, setMostrarModalEntrevista] = useState(false)
   const [mostrarModalRanking, setMostrarModalRanking] = useState(false)
-  const [resultadoFinal, setResultadoFinal] = useState(null)
   const [aprobandoRequisitos, setAprobandoRequisitos] = useState(false)
 
   const [modulosRefresco, setModulosRefresco] = useState(0)
@@ -44,17 +43,10 @@ export default function DetallePostulacion() {
   const esEnPanel = pathname.startsWith('/panel')
   const etapaSeleccionEstado = consulta.datos?.etapas?.find((e) => e.codigo === 'SELECCION')?.estado
 
-  useEffect(() => {
-    if (!sesionLista || !id) {
-      return undefined
-    }
-    if (etapaSeleccionEstado === 'APROBADA' || etapaSeleccionEstado === 'PENDIENTE') {
-      obtenerResultadoFinal(id)
-        .then((res) => setResultadoFinal(res))
-        .catch(() => {})
-    }
-    return undefined
-  }, [id, etapaSeleccionEstado, sesionLista])
+  const resultado = useConsulta(obtenerResultadoFinal, id,
+    sesionLista && ['APROBADA', 'REPROBADA'].includes(etapaSeleccionEstado))
+  const resultadoFinal = !resultado.cargando && !resultado.error && resultado.datos?.visible &&
+    String(resultado.datos.postulacion_id) === String(id) ? resultado.datos : null
 
   if (cargandoSesion) {
     return <p className={esEnPanel ? 'seccion' : 'contenedor seccion'}>Cargando…</p>
@@ -621,68 +613,20 @@ export default function DetallePostulacion() {
 
       {puedeInforme && <InformeCandidato postulacionId={id} />}
 
-      {/* Bloque 7: Paso 8 - Selección */}
-      {!esCandidato && etapaSeleccion?.estado === 'PENDIENTE' && (
-        <section aria-labelledby="titulo-paso8-pendiente" className="tarjeta" style={{ marginTop: '1.5rem', borderLeft: '4px solid #eab308' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
-            <div>
-              <span className="insignia insignia--advertencia" style={{ marginBottom: '0.5rem', display: 'inline-block' }}>⏳ En Proceso de Selección Final</span>
-              <h2 id="titulo-paso8-pendiente" style={{ fontSize: '1.25rem', margin: '0.2rem 0' }}>Paso 8: Selección Final y Adjudicación</h2>
-              <p className="seccion__descripcion" style={{ margin: 0 }}>
-                Se están consolidando las ponderaciones de todas las etapas para conformar el Cuadro de Honor y adjudicar las plazas institucionales.
-              </p>
-            </div>
-            {(puedeVerRankingProceso || !enPanel) && (
-              <button
-                type="button"
-                className="boton boton--primario"
-                onClick={() => setMostrarModalRanking(true)}
-                style={{ whiteSpace: 'nowrap' }}
-              >
-                🏆 Ver Cuadro de Honor y Ranking
-              </button>
-            )}
-          </div>
-        </section>
-      )}
-
-      {!esCandidato && etapaSeleccion?.estado === 'APROBADA' && (
-        <section aria-labelledby="titulo-paso8" className="tarjeta" style={{ marginTop: '1.5rem', borderLeft: '4px solid #eab308', background: 'var(--destacado-suave)' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
-            <div>
-              <span className="insignia insignia--exito" style={{ marginBottom: '0.5rem', display: 'inline-block', backgroundColor: '#eab308', color: '#713f12' }}>
-                🏆 ¡Plaza Adjudicada!
-              </span>
-              <h2 id="titulo-paso8" style={{ fontSize: '1.35rem', margin: '0.2rem 0', color: 'var(--destacado)' }}>
-                Paso 8: Selección y Adjudicación (Completada con Éxito)
-              </h2>
-              <p style={{ margin: '0.3rem 0', color: 'var(--destacado)', fontSize: '0.92rem' }}>
-                ¡Felicitaciones! Has superado todas las etapas del proceso de Talento Universitario con calificación de honor y obtenido la adjudicación del puesto.
-              </p>
-              {resultadoFinal && (
-                <div style={{ display: 'flex', gap: '1.25rem', marginTop: '0.75rem', flexWrap: 'wrap' }}>
-                  <div style={{ background: 'var(--superficie)', padding: '0.4rem 0.8rem', borderRadius: '8px', border: '1px solid var(--destacado)' }}>
-                    <span style={{ fontSize: '0.78rem', color: 'var(--destacado)', display: 'block' }}>Puntaje Total Ponderado</span>
-                    <strong style={{ fontSize: '1.1rem', color: 'var(--destacado)' }}>{resultadoFinal.puntaje_total} / 100 pts</strong>
-                  </div>
-                  <div style={{ background: 'var(--superficie)', padding: '0.4rem 0.8rem', borderRadius: '8px', border: '1px solid var(--destacado)' }}>
-                    <span style={{ fontSize: '0.78rem', color: 'var(--destacado)', display: 'block' }}>Lugar en el Ranking</span>
-                    <strong style={{ fontSize: '1.1rem', color: 'var(--destacado)' }}>#{resultadoFinal.posicion} (Terna de Honor)</strong>
-                  </div>
-                </div>
-              )}
-            </div>
-            {(puedeVerRankingProceso || !enPanel) && (
-              <button
-                type="button"
-                className="boton boton--primario"
-                onClick={() => setMostrarModalRanking(true)}
-                style={{ whiteSpace: 'nowrap' }}
-              >
-                🏆 Ver Cuadro de Honor Oficial
-              </button>
-            )}
-          </div>
+      {(puedeVerRankingProceso || (!enPanel && ['PENDIENTE', 'APROBADA', 'REPROBADA'].includes(etapaSeleccion?.estado))) && (
+        <section className="tarjeta" aria-labelledby="titulo-paso8" style={{ marginTop: '1.5rem' }}>
+          <h2 id="titulo-paso8">Selección final y adjudicación</h2>
+          {resultadoFinal ? (
+            <p>
+              <strong>{resultadoFinal.es_adjudicado ? 'Plaza adjudicada' : 'En reserva'}</strong>
+              {' · '}Puesto {resultadoFinal.posicion} · {resultadoFinal.puntaje_total} / 100 puntos
+            </p>
+          ) : (
+            <p>{puedeVerRankingProceso ? 'Consulta las ponderaciones y compara los puntajes del proceso.' : 'Aquí podrás consultar tu resultado cuando se publique.'}</p>
+          )}
+          <button type="button" className="boton boton--primario" onClick={() => setMostrarModalRanking(true)}>
+            {puedeVerRankingProceso ? 'Ver ranking y matriz comparativa' : 'Ver mi resultado'}
+          </button>
         </section>
       )}
 
@@ -707,17 +651,16 @@ export default function DetallePostulacion() {
       {/* Modal de Cuadro de Honor y Adjudicación */}
       {mostrarModalRanking && (
         <ModalCuadroHonor
-          procesoId={postulacion.convocatoria?.proceso_id || postulacion.proceso_id || 1}
-          postulacionId={id}
+          key={`${postulacion.id}-${puedeVerRankingProceso}`}
+          procesoId={postulacion.convocatoria?.proceso_id ?? postulacion.proceso_id}
+          postulacionId={postulacion.id}
           puedeVerRankingCompleto={puedeVerRankingProceso}
+          puedeAdjudicar={puedeAdjudicar}
           alCerrar={() => setMostrarModalRanking(false)}
           alAdjudicar={() => {
             consulta.refrescar()
-            if (id) {
-              obtenerResultadoFinal(id).then((res) => setResultadoFinal(res)).catch(() => {})
-            }
+            resultado.refrescar()
           }}
-          esEvaluador={puedeAdjudicar}
         />
       )}
     </div>

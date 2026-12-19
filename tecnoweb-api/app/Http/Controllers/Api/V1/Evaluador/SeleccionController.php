@@ -7,7 +7,6 @@ use App\Actions\Evaluacion\CalcularRankingSeleccion;
 use App\Http\Controllers\Controller;
 use App\Models\Postulacion;
 use App\Models\Proceso;
-use App\Models\RankingResultado;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -18,11 +17,9 @@ class SeleccionController extends Controller
      */
     public function ranking(Request $request, int $procesoId, CalcularRankingSeleccion $calcular): JsonResponse
     {
-        $proceso = Proceso::with(['convocatoria.carrera.facultad', 'etapas.etapa'])->findOrFail($procesoId);
+        $proceso = Proceso::with(['convocatoria.carrera.facultad', 'solicitud'])->findOrFail($procesoId);
 
-        $rankingItems = $calcular->handle($proceso);
-
-        $registroPublicacion = RankingResultado::where('proceso_id', $proceso->id)->first();
+        $ranking = $calcular->handle($proceso);
 
         return response()->json([
             'data' => [
@@ -35,9 +32,7 @@ class SeleccionController extends Controller
                     'facultad' => $proceso->convocatoria?->carrera?->facultad?->nombre,
                     'gestion' => $proceso->convocatoria?->gestion,
                 ],
-                'publicado' => (bool) ($registroPublicacion?->visible ?? false),
-                'publicado_en' => $registroPublicacion?->publicado_en,
-                'candidatos' => $rankingItems,
+                ...$ranking,
             ],
         ]);
     }
@@ -48,8 +43,8 @@ class SeleccionController extends Controller
     public function adjudicar(Request $request, int $procesoId, AdjudicarSeleccion $adjudicar): JsonResponse
     {
         $datos = $request->validate([
-            'postulaciones_adjudicadas' => ['nullable', 'array'],
-            'postulaciones_adjudicadas.*' => ['integer'],
+            'postulaciones_adjudicadas' => ['nullable', 'array', 'min:1'],
+            'postulaciones_adjudicadas.*' => ['integer', 'distinct'],
         ]);
 
         $proceso = Proceso::findOrFail($procesoId);
@@ -69,7 +64,7 @@ class SeleccionController extends Controller
     /**
      * Retorna el resultado individual final y acreditación de adjudicación para el postulante.
      */
-    public function resultadoPostulante(Request $request, int $postulacionId, CalcularRankingSeleccion $calcular): JsonResponse
+    public function resultadoPostulante(Request $request, int $postulacionId): JsonResponse
     {
         $postulacion = Postulacion::with([
             'persona.usuario',
@@ -89,13 +84,13 @@ class SeleccionController extends Controller
             abort(404);
         }
 
-        // Si no tiene ranking calculado, ejecutar el cálculo
-        if (! $postulacion->ranking) {
-            $calcular->handle($postulacion->proceso);
-            $postulacion->load('ranking');
-        }
-
         $ranking = $postulacion->ranking;
+        if (! $ranking?->visible) {
+            return response()->json(['data' => [
+                'postulacion_id' => $postulacion->id,
+                'visible' => false,
+            ]]);
+        }
         $etapaSeleccion = $postulacion->etapas->first(fn ($e) => $e->procesoEtapa?->etapa?->codigo === 'SELECCION');
 
         return response()->json([
@@ -114,4 +109,3 @@ class SeleccionController extends Controller
         ]);
     }
 }
-

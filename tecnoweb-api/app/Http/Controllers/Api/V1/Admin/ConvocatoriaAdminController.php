@@ -16,11 +16,13 @@ use App\Models\Etapa;
 use App\Models\Proceso;
 use App\Models\Prueba;
 use App\Models\TipoDocumento;
+use App\Support\CuposBateria;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class ConvocatoriaAdminController extends Controller
 {
@@ -308,7 +310,21 @@ class ConvocatoriaAdminController extends Controller
             }
 
             $ancla = $especificas->first();
-            $filasPsicologica = \App\Support\CuposBateria::filasEvaluacionPsicologica($ancla?->codigo);
+            $filasPsicologica = CuposBateria::filasEvaluacionPsicologica($ancla?->codigo);
+
+            // PPA, CV y entrevista ocupan 55 %. Distribuir el resto sin acumular errores de redondeo.
+            $pesoBase = array_sum(array_column($filasPsicologica, 'peso'));
+            if ($pesoBase <= 0) {
+                throw ValidationException::withMessages(['pruebas' => 'Faltan pruebas psicológicas para completar la ponderación.']);
+            }
+            $acumulado = 0;
+            $asignado = 0;
+            foreach ($filasPsicologica as $indice => $fila) {
+                $acumulado += $fila['peso'];
+                $objetivo = round(4500 * $acumulado / $pesoBase);
+                $filasPsicologica[$indice]['peso'] = ($objetivo - $asignado) / 100;
+                $asignado = $objetivo;
+            }
 
             $etapasConfig = [
                 'INSCRIPCION' => [
@@ -358,11 +374,12 @@ class ConvocatoriaAdminController extends Controller
                     'activa' => true,
                 ]);
 
-                foreach ($conf['pruebas'] as $pConf) {
+                foreach ($conf['pruebas'] as $indice => $pConf) {
                     $codPrueba = $pConf['codigo'];
                     if (isset($pruebasCatalogo[$codPrueba])) {
                         $procesoEtapa->pruebas()->create([
                             'prueba_id' => $pruebasCatalogo[$codPrueba],
+                            'orden' => $indice + 1,
                             'modo_asignacion' => $pConf['modo'] ?? ModoAsignacion::Fija,
                             'peso' => $pConf['peso'],
                             'umbral_origen' => $pConf['umbral_origen'],

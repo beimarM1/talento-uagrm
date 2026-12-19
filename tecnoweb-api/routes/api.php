@@ -15,8 +15,8 @@ use App\Http\Controllers\Api\V1\Egresado\EvaluacionController;
 use App\Http\Controllers\Api\V1\Egresado\PostulacionController;
 use App\Http\Controllers\Api\V1\Empresa\CandidatosEmpresaController;
 use App\Http\Controllers\Api\V1\Empresa\CompletarDatosSolicitudController;
-use App\Http\Controllers\Api\V1\Empresa\PanelEmpresaController;
 use App\Http\Controllers\Api\V1\Empresa\PagoEmpresaController;
+use App\Http\Controllers\Api\V1\Empresa\PanelEmpresaController;
 use App\Http\Controllers\Api\V1\Empresa\RegistroSolicitudController;
 use App\Http\Controllers\Api\V1\Evaluador\InformePostulacionController;
 use App\Http\Controllers\Api\V1\Evaluador\PostulacionEvaluadorController;
@@ -113,9 +113,6 @@ Route::prefix('v1')->group(function () {
                 Route::get('postulaciones/{postulacion}/informe', [InformePostulacionController::class, 'show'])
                     ->whereNumber('postulacion')
                     ->name('postulaciones.informe');
-                Route::get('procesos/{proceso}/ranking', [SeleccionController::class, 'ranking'])
-                    ->whereNumber('proceso')
-                    ->name('procesos.ranking');
             });
 
             Route::post('postulaciones/{postulacion}/aprobar-requisitos', [RevisionRequisitosController::class, 'aprobar'])
@@ -141,10 +138,12 @@ Route::prefix('v1')->group(function () {
                     ->name('postulaciones.calificar-entrevista');
             });
 
+            Route::get('procesos/{proceso}/ranking', [SeleccionController::class, 'ranking'])
+                ->middleware('permiso:postulaciones.ver,ranking.adjudicar')
+                ->whereNumber('proceso')
+                ->name('procesos.ranking');
+
             Route::middleware('permiso:ranking.adjudicar')->group(function () {
-                Route::get('procesos/{proceso}/ranking', [SeleccionController::class, 'ranking'])
-                    ->whereNumber('proceso')
-                    ->name('procesos.ranking');
                 Route::post('procesos/{proceso}/adjudicar', [SeleccionController::class, 'adjudicar'])
                     ->whereNumber('proceso')
                     ->name('procesos.adjudicar');
