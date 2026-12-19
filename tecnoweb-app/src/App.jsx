@@ -14,6 +14,7 @@ import Facultades from './paginas/panel/Facultades.jsx'
 import PanelLayout, { InicioPanel } from './paginas/panel/PanelLayout.jsx'
 import BancoEvaluaciones from './paginas/panel/BancoEvaluaciones.jsx'
 import Bitacora from './paginas/panel/Bitacora.jsx'
+import Informes from './paginas/panel/Informes.jsx'
 import Postulaciones from './paginas/panel/Postulaciones.jsx'
 import Usuarios from './paginas/panel/Usuarios.jsx'
 import RolesPermisos from './paginas/panel/RolesPermisos.jsx'
@@ -62,6 +63,7 @@ const rutas = createRoutesFromElements(
       <Route path="carreras" element={<Carreras />} />
       <Route path="convocatorias" element={<Convocatorias />} />
       <Route path="preguntas" element={<BancoEvaluaciones />} />
+      <Route path="informes" element={<Informes />} />
       <Route path="postulaciones" element={<Postulaciones />} />
       <Route path="solicitudes-empresa" element={<SolicitudesEmpresa />} />
       <Route path="postulaciones/:id" element={<DetallePostulacion />} />

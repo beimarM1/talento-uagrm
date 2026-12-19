@@ -1,4 +1,4 @@
-import { Briefcase, Building2, ChartColumn, ClipboardList, FileQuestion, FileText, GraduationCap, Landmark, Shield, Users } from 'lucide-react'
+import { Send, Briefcase, Building2, ChartColumn, ClipboardList, FileQuestion, FileText, GraduationCap, Landmark, Shield, Users } from 'lucide-react'
 import { Navigate, NavLink, Outlet, useLocation } from 'react-router'
 import { useSesion } from '../../sesion/SesionContext.jsx'
 import { inicioDe, puedeEntrarAlPanel, primeraSeccionPanel, SECCIONES_PANEL, tienePermiso } from '../../utilidades/roles.js'
@@ -10,6 +10,7 @@ const ICONOS = {
   '/panel/preguntas': <FileQuestion size={20} aria-hidden="true" />,
   '/panel/solicitudes-empresa': <Landmark size={20} aria-hidden="true" />,
   '/panel/postulaciones': <FileText size={20} aria-hidden="true" />,
+  '/panel/informes': <Send size={20} aria-hidden="true" />,
   '/panel/usuarios': <Users size={20} aria-hidden="true" />,
   '/panel/roles-permisos': <Shield size={20} aria-hidden="true" />,
   '/panel/bitacora': <ClipboardList size={20} aria-hidden="true" />,

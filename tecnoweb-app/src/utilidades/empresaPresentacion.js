@@ -48,9 +48,6 @@ export function textoCandidatosConAcceso(cantidad) {
   return n === 1 ? '1 candidato con acceso' : `${n} candidatos con acceso`
 }
 
-/** Sin cambiar API: informe cuando la postulación ya cerró evaluación. */
-export function informeEmpresaDisponible(estadoEvaluacion) {
-  if (!estadoEvaluacion) return false
-  const terminales = ['Evaluación aprobada', 'No aprobada', 'Retirada']
-  return terminales.includes(estadoEvaluacion)
+export function informeEmpresaDisponible(estadoInforme) {
+  return ['DESPACHADO', 'RECIBIDO'].includes(estadoInforme)
 }

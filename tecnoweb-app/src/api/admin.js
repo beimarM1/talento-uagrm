@@ -52,6 +52,14 @@ export function obtenerBitacoraAdmin(filtros) {
   return pedir('/admin/bitacora', { parametros: filtros })
 }
 
+export async function obtenerCatalogoReportes() {
+  return (await pedir('/admin/reportes')).data
+}
+
+export async function consultarReporte({ codigo, ...parametros }) {
+  return (await pedir(`/admin/reportes/${codigo}`, { parametros })).data
+}
+
 export async function obtenerEstadisticasAdmin(filtros) {
   return (await pedir('/admin/estadisticas', { parametros: filtros })).data
 }

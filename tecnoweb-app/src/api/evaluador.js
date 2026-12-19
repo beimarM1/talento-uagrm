@@ -74,3 +74,14 @@ export async function adjudicarSeleccionProceso(procesoId, datos = {}) {
 }
 
 
+
+export async function listarInformes() {
+  return (await pedir('/evaluador/informes')).data
+}
+
+export async function avanzarInforme(id, estado, observaciones) {
+  return (await pedir(`/evaluador/postulaciones/${id}/informe`, {
+    metodo: 'POST',
+    cuerpo: { estado, observaciones },
+  })).data
+}

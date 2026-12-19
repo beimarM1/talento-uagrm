@@ -5,10 +5,11 @@ export const SECCIONES_PANEL = [
   { ruta: '/panel/preguntas', titulo: 'Banco de evaluaciones', permiso: 'preguntas.gestionar' },
   { ruta: '/panel/solicitudes-empresa', titulo: 'Solicitudes de empresa', permiso: 'solicitudes.gestionar' },
   { ruta: '/panel/postulaciones', titulo: 'Postulaciones', permiso: 'postulaciones.ver' },
+  { ruta: '/panel/informes', titulo: 'Informes y despacho', permiso: 'postulaciones.ver' },
   { ruta: '/panel/usuarios', titulo: 'Usuarios', permiso: ['usuarios.ver', 'usuarios.gestionar'] },
   { ruta: '/panel/roles-permisos', titulo: 'Roles y Permisos (RBAC)', permiso: 'permisos.gestionar' },
   { ruta: '/panel/bitacora', titulo: 'Bitácora de accesos', permiso: 'bitacora.ver' },
-  { ruta: '/panel/estadisticas', titulo: 'Estadísticas', permiso: 'estadisticas.ver' },
+  { ruta: '/panel/estadisticas', titulo: 'Reportes y estadísticas', permiso: 'estadisticas.ver' },
 ]
 
 export function esAdmin(usuario) {

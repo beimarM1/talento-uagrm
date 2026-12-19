@@ -521,3 +521,78 @@ td.numero .tabla__acciones {
     transition: none;
   }
 }
+
+.reportes__filtros {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 0.85rem;
+  align-items: end;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  padding: 1rem;
+  margin: 0;
+  min-width: 0;
+}
+
+.reportes__filtros label {
+  display: grid;
+  gap: 0.3rem;
+  min-width: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.reportes__filtros legend {
+  font-size: 0.9rem;
+  color: var(--texto-suave);
+  padding: 0 0.5rem;
+}
+
+.reportes__filtros input,
+.reportes__filtros select,
+.estadisticas__periodo select {
+  width: 100%;
+  min-width: 0;
+  padding: 0.65rem;
+  background: var(--superficie);
+  color: var(--texto);
+  border: 1px solid var(--borde);
+  border-radius: 0.5rem;
+}
+
+.reportes__acciones {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.estadisticas__distribucion {
+  display: flex;
+  height: 0.45rem;
+  margin-top: 0.35rem;
+  border-radius: 1rem;
+  overflow: hidden;
+}
+
+.estadisticas__marca {
+  display: inline-block;
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 50%;
+}
+
+.estadisticas__distribucion span:nth-child(1),
+th:nth-child(2) .estadisticas__marca {
+  background: #168067;
+}
+
+.estadisticas__distribucion span:nth-child(2),
+th:nth-child(3) .estadisticas__marca {
+  background: #cd8617;
+}
+
+.estadisticas__distribucion span:nth-child(3),
+th:nth-child(4) .estadisticas__marca {
+  background: #c44a55;
+}

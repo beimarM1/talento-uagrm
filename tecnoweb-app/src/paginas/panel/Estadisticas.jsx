@@ -1,3 +1,4 @@
+import Reportes from './Reportes.jsx'
 import { useState } from 'react'
 import { obtenerEstadisticasAdmin } from '../../api/admin.js'
 import { ErrorCarga, Esqueleto, Vacio } from '../../componentes/Estado.jsx'
@@ -7,6 +8,16 @@ import { useConsulta } from '../../utilidades/useConsulta.js'
 
 const NUMERO = new Intl.NumberFormat('es-BO')
 const FECHA_CORTA = new Intl.DateTimeFormat('es-BO', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+const SELECCION = [
+  ['candidatos', 'Candidatos registrados'],
+  ['empresas', 'Empresas registradas'],
+  ['convocatorias', 'Convocatorias publicadas'],
+  ['postulaciones', 'Postulaciones recibidas'],
+  ['evaluaciones', 'Evaluaciones finalizadas'],
+  ['seleccionados', 'Candidatos seleccionados'],
+  ['despachados', 'Informes despachados'],
+  ['tasa', 'Tasa de selección'],
+]
 const INDICADORES = [
   ['visitas', 'Visitas'],
   ['accesos_exitosos', 'Inicios de sesión exitosos'],
@@ -127,15 +138,22 @@ function PostulacionesPorEtapa({ postulaciones }) {
             <thead>
               <tr>
                 <th scope="col">Etapa</th>
-                <th scope="col" className="numero">Aprobadas</th>
-                <th scope="col" className="numero">Pendientes o en curso</th>
-                <th scope="col" className="numero">Reprobadas</th>
+                <th scope="col" className="numero"><span className="estadisticas__marca" /> Aprobadas</th>
+                <th scope="col" className="numero"><span className="estadisticas__marca" /> Pendientes o en curso</th>
+                <th scope="col" className="numero"><span className="estadisticas__marca" /> Reprobadas</th>
               </tr>
             </thead>
             <tbody>
               {postulaciones.map((etapa) => (
                 <tr key={etapa.etapa}>
-                  <td>{etapa.nombre}</td>
+                  <td>
+                    {etapa.nombre}
+                    <div className="estadisticas__distribucion" aria-hidden="true">
+                      <span style={{ flexGrow: etapa.aprobadas }} />
+                      <span style={{ flexGrow: etapa.en_curso }} />
+                      <span style={{ flexGrow: etapa.reprobadas }} />
+                    </div>
+                  </td>
                   <td className="numero">{NUMERO.format(etapa.aprobadas)}</td>
                   <td className="numero">{NUMERO.format(etapa.en_curso)}</td>
                   <td className="numero">{NUMERO.format(etapa.reprobadas)}</td>
@@ -150,47 +168,69 @@ function PostulacionesPorEtapa({ postulaciones }) {
 }
 
 export default function Estadisticas() {
+  const [reportes, setReportes] = useState(false)
   const [dias, setDias] = useState(30)
-  const { datos, error, cargando, reintentar } = useConsulta(obtenerEstadisticasAdmin, { dias })
+  const { datos, error, cargando, reintentar } = useConsulta(obtenerEstadisticasAdmin, { dias }, !reportes)
 
   return (
     <>
       <header className="panel__herramientas">
-        <h1 className="titulo-pagina">Estadísticas</h1>
-        <label className="estadisticas__periodo">
-          Período de visitas y accesos
-          <select value={dias} onChange={(evento) => setDias(Number(evento.target.value))}>
-            <option value={7}>Últimos 7 días</option>
-            <option value={30}>Últimos 30 días</option>
-            <option value={90}>Últimos 90 días</option>
-          </select>
-        </label>
+        <h1 className="titulo-pagina">Reportes y estadísticas</h1>
+        <div className="reportes__acciones">
+          <button type="button" aria-pressed={!reportes} className={reportes ? 'boton boton--secundario' : 'boton boton--primario'} onClick={() => setReportes(false)}>Resumen</button>
+          <button type="button" aria-pressed={reportes} className={reportes ? 'boton boton--primario' : 'boton boton--secundario'} onClick={() => setReportes(true)}>Reportes</button>
+        </div>
       </header>
+      {reportes ? <Reportes /> : (
+        <div aria-busy={cargando}>
+          {error && <ErrorCarga error={error} onReintentar={reintentar} />}
+          {cargando && <Esqueleto />}
 
-      <div aria-busy={cargando}>
-        {error && <ErrorCarga error={error} onReintentar={reintentar} />}
-        {cargando && <Esqueleto />}
+          {!error && !cargando && datos && (
+            <div className="estadisticas">
 
-        {!error && !cargando && datos && (
-          <div className="estadisticas">
-            <dl className="estadisticas__indicadores">
-              {INDICADORES.map(([clave, titulo]) => (
-                <div className="tarjeta estadisticas__indicador" key={clave}>
-                  <dt>{titulo}</dt>
-                  <dd>{NUMERO.format(datos.totales[clave])}</dd>
-                </div>
-              ))}
-            </dl>
+              <div>
+                <h2>Selección de talento</h2>
+                <p className="panel__descripcion">Totales generales. La tasa compara las plazas adjudicadas con todas las postulaciones recibidas.</p>
+              </div>
+              <dl className="estadisticas__indicadores">
+                {SELECCION.map(([clave, titulo]) => (
+                  <div className="tarjeta estadisticas__indicador" key={clave}>
+                    <dt>{titulo}</dt>
+                    <dd>{NUMERO.format(datos.seleccion[clave])}{clave === 'tasa' && ' %'}</dd>
+                  </div>
+                ))}
+              </dl>
+              <PostulacionesPorEtapa postulaciones={datos.postulaciones} />
+              <div className="seccion__cabecera">
+                <h2>Actividad del sistema</h2>
+                <label className="estadisticas__periodo">
+                  Período de visitas y accesos
+                  <select value={dias} onChange={(evento) => setDias(Number(evento.target.value))}>
+                    <option value={7}>Últimos 7 días</option>
+                    <option value={30}>Últimos 30 días</option>
+                    <option value={90}>Últimos 90 días</option>
+                  </select>
+                </label>
+              </div>
+              <dl className="estadisticas__indicadores">
+                {INDICADORES.map(([clave, titulo]) => (
+                  <div className="tarjeta estadisticas__indicador" key={clave}>
+                    <dt>{titulo}</dt>
+                    <dd>{NUMERO.format(datos.totales[clave])}</dd>
+                  </div>
+                ))}
+              </dl>
 
-            <div className="estadisticas__resumen">
-              <ActividadDiaria actividad={datos.actividad} periodo={datos.periodo} totales={datos.totales} />
-              <PaginasVisitadas paginas={datos.paginas} />
+              <div className="estadisticas__resumen">
+                <ActividadDiaria actividad={datos.actividad} periodo={datos.periodo} totales={datos.totales} />
+                <PaginasVisitadas paginas={datos.paginas} />
+              </div>
+
             </div>
-
-            <PostulacionesPorEtapa postulaciones={datos.postulaciones} />
-          </div>
-        )}
-      </div>
+          )}
+        </div>
+      )}
     </>
   )
 }

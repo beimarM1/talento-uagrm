@@ -78,7 +78,7 @@ function ListaVacantes() {
           <h1 className="titulo-pagina">Vacantes de tu empresa</h1>
           <p className="seccion__descripcion">
             Aquí ves cada puesto por separado. Puedes abrir una vacante nueva, sumar candidatos a una en curso y revisar los
-            informes cuando terminen las evaluaciones.
+            informes cuando el equipo evaluador los despache.
           </p>
         </div>
         <button type="button" className="boton boton--secundario" disabled={creando} onClick={pedirNuevaVacante}>
@@ -123,6 +123,7 @@ function ListaVacantes() {
       <div className="rejilla rejilla--vacantes-empresa">
         {solicitudes.map((solicitud) => {
           const urgente = accionUrgenteVacante(solicitud)
+          const entregas = solicitud.accesos?.filter(a => a.estado_informe === 'DESPACHADO') ?? []
           const nAccesos = solicitud.accesos?.length ?? 0
           return (
             <article key={solicitud.proceso_id} className="tarjeta tarjeta--vacante-empresa">
@@ -144,6 +145,13 @@ function ListaVacantes() {
                   {(solicitud.candidatos_pendientes_pago ?? 0) > 0 && (
                     <> · {solicitud.candidatos_pendientes_pago} sin pagar</>
                   )}
+                </p>
+              )}
+              {entregas.length > 0 && (
+                <p className="aviso" role="status">
+                  <Link to={`/empresa/solicitudes/${solicitud.proceso_id}`}>
+                    {entregas.length === 1 ? '1 informe disponible' : `${entregas.length} informes disponibles`}
+                  </Link> · Confirma la recepción al consultarlos.
                 </p>
               )}
               {nAccesos > 0 && (

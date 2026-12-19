@@ -63,3 +63,7 @@ export async function obtenerSolicitudesEmpresaAdmin() {
 export async function aprobarSolicitudEmpresa(procesoId) {
   return (await pedir(`/admin/solicitudes-empresa/${procesoId}/aprobar`, { metodo: 'POST' })).data
 }
+
+export async function confirmarRecepcionInforme(id) {
+  return (await pedir(`/empresa/postulaciones/${id}/informe/recepcion`, { metodo: 'POST' })).data
+}

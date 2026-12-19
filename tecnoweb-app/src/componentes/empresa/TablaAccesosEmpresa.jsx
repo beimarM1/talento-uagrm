@@ -28,7 +28,16 @@ export default function TablaAccesosEmpresa({ accesos, mostrarClaves = true }) {
               )}
               <td className="tabla__celda-estado">{acceso.estado_evaluacion ?? '—'}</td>
               <td>
-                <Link to={`/empresa/informes/${acceso.postulacion_id}`}>Ver informe</Link>
+                {informeEmpresaDisponible(acceso.estado_informe) ? (
+                  <>
+                    <Link to={`/empresa/informes/${acceso.postulacion_id}`}>Ver informe</Link>
+                    <span className="tabla__secundario">
+                      {acceso.estado_informe === 'RECIBIDO' ? 'Recepción confirmada' : 'Por confirmar recepción'}
+                    </span>
+                  </>
+                ) : (
+                  <span className="tabla__informe-pendiente">Informe pendiente</span>
+                )}
               </td>
             </tr>
           ))}

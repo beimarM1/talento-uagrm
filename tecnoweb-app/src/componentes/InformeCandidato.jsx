@@ -13,6 +13,7 @@ export default function InformeCandidato({
   postulacionId,
   consultar = obtenerInformePostulacion,
   contextoEmpresa = false,
+  acciones,
 }) {
   const consulta = useConsulta(consultar, postulacionId)
   const informe = consulta.datos
@@ -21,7 +22,7 @@ export default function InformeCandidato({
     return <ErrorCarga error={consulta.error} onReintentar={consulta.reintentar} />
   }
 
-  if (!informe) {
+  if (consulta.cargando || !informe) {
     return <Esqueleto cantidad={3} />
   }
 
@@ -43,6 +44,7 @@ export default function InformeCandidato({
 
   return (
     <section className="informe" aria-labelledby={modoAnonimo ? 'titulo-evaluacion-candidato' : 'titulo-informe'}>
+      {acciones?.(informe)}
       <InformeEjecutivo
         ejecutivo={informe.informe_ejecutivo}
         perfilPersonalidad={personalidad}
