@@ -9,13 +9,8 @@ import {
 import ConfirmacionDialog from '../componentes/ConfirmacionDialog.jsx'
 import { ErrorCarga, Esqueleto, Vacio } from '../componentes/Estado.jsx'
 import { useSesion } from '../sesion/SesionContext.jsx'
-import EtiquetaEstadoVacante from '../componentes/empresa/EtiquetaEstadoVacante.jsx'
-import {
-  mostrarCargo,
-  textoCandidatosEvaluando,
-  textoCandidatosSinPagar,
-  textoVacantes,
-} from '../utilidades/empresaPresentacion.js'
+import { etiquetaEstadoVacante } from '../utilidades/empresaPresentacion.js'
+import { accionUrgenteVacante } from '../utilidades/flujoVacanteEmpresa.js'
 import { useConsulta } from '../utilidades/useConsulta.js'
 
 export default function PanelEmpresa() {
@@ -133,7 +128,7 @@ function ListaVacantes() {
             <article key={solicitud.proceso_id} className="tarjeta tarjeta--vacante-empresa">
               <div className="vacante-tarjeta__cabecera">
                 <p className="banco__codigo">{solicitud.codigo}</p>
-                <span className="vacante-tarjeta__estado">{ESTADOS[solicitud.estado] ?? solicitud.estado}</span>
+                <span className="vacante-tarjeta__estado">{etiquetaEstadoVacante(solicitud.estado)}</span>
               </div>
               <h2 className="vacante-tarjeta__titulo">
                 <Link to={`/empresa/solicitudes/${solicitud.proceso_id}`}>

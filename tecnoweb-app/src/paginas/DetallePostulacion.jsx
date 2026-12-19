@@ -11,7 +11,7 @@ import ModulosEvaluacion from '../componentes/ModulosEvaluacion.jsx'
 import VistaPreviaDocumento from '../componentes/VistaPreviaDocumento.jsx'
 import ModalEvaluacionEntrevista from '../componentes/ModalEvaluacionEntrevista.jsx'
 import { useSesion } from '../sesion/SesionContext.jsx'
-import { formatearFecha, formatearTamano } from '../utilidades/formato.js'
+import { formatearFecha } from '../utilidades/formato.js'
 import { useConsulta } from '../utilidades/useConsulta.js'
 import { esCandidatoExterno, puedeEntrarAlPanel, tienePermiso } from '../utilidades/roles.js'
 
@@ -632,7 +632,7 @@ export default function DetallePostulacion() {
                 Se están consolidando las ponderaciones de todas las etapas para conformar el Cuadro de Honor y adjudicar las plazas institucionales.
               </p>
             </div>
-            {(puedeRanking || !enPanel) && (
+            {(puedeVerRankingProceso || !enPanel) && (
               <button
                 type="button"
                 className="boton boton--primario"
@@ -672,7 +672,7 @@ export default function DetallePostulacion() {
                 </div>
               )}
             </div>
-            {(puedeRanking || !enPanel) && (
+            {(puedeVerRankingProceso || !enPanel) && (
               <button
                 type="button"
                 className="boton boton--primario"
@@ -708,6 +708,8 @@ export default function DetallePostulacion() {
       {mostrarModalRanking && (
         <ModalCuadroHonor
           procesoId={postulacion.convocatoria?.proceso_id || postulacion.proceso_id || 1}
+          postulacionId={id}
+          puedeVerRankingCompleto={puedeVerRankingProceso}
           alCerrar={() => setMostrarModalRanking(false)}
           alAdjudicar={() => {
             consulta.refrescar()
@@ -715,7 +717,7 @@ export default function DetallePostulacion() {
               obtenerResultadoFinal(id).then((res) => setResultadoFinal(res)).catch(() => {})
             }
           }}
-          esEvaluador={puedeRanking}
+          esEvaluador={puedeAdjudicar}
         />
       )}
     </div>
