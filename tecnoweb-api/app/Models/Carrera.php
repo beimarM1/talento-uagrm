@@ -56,14 +56,6 @@ class Carrera extends Model
     }
 
     /**
-     * @return BelongsToMany<Prueba, $this>
-     */
-    public function pruebas(): BelongsToMany
-    {
-        return $this->belongsToMany(Prueba::class, 'prueba_carrera', 'carrera_id', 'prueba_id')->withTimestamps();
-    }
-
-    /**
      * Carreras activas de facultades activas.
      *
      * @param  Builder<Carrera>  $query

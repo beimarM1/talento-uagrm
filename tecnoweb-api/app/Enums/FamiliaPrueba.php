@@ -20,7 +20,7 @@ enum FamiliaPrueba: string
 
     public function modo(): string
     {
-        return $this->alterna() ? 'ALTERNA' : 'POR_CARRERA';
+        return $this->alterna() ? 'ALTERNA' : 'POR_FACULTAD';
     }
 
     public function etiqueta(): string

@@ -77,7 +77,7 @@ class BancoGestionTest extends TestCase
                 'nombre' => 'Taller nuevo',
                 'familia' => 'HABILIDAD_ESPECIFICA',
                 'activo' => true,
-                'carrera_ids' => [$carrera->id],
+                'facultad_ids' => [$facultad->id],
             ])
             ->assertCreated()
             ->assertJsonPath('data.codigo', 'TALLER_NUEVO');
@@ -97,7 +97,7 @@ class BancoGestionTest extends TestCase
                 'codigo' => 'TALLER_NUEVO',
                 'familia' => 'HABILIDAD_ESPECIFICA',
                 'activo' => false,
-                'carrera_ids' => [$carrera->id],
+                'facultad_ids' => [$facultad->id],
             ])
             ->assertOk()
             ->assertJsonPath('data.activa', false);
