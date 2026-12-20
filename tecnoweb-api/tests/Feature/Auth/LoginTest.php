@@ -133,4 +133,11 @@ class LoginTest extends TestCase
 
         $respuesta->assertUnauthorized();
     }
+
+    public function test_me_sin_token_y_sin_accept_json_responde_401(): void
+    {
+        $respuesta = $this->get(route('auth.me'));
+
+        $respuesta->assertUnauthorized();
+    }
 }

@@ -23,8 +23,8 @@ export default function BusquedaGlobal({ onBuscar }) {
         name="q"
         maxLength={100}
         defaultValue={busqueda}
-        aria-label="Buscar convocatorias o perfiles por código"
-        placeholder="Convocatorias o código de perfil"
+        aria-label="Buscar por carrera, convocatoria o código de perfil"
+        placeholder="Carrera, convocatoria o código de perfil"
       />
       <button type="submit" className="boton-nav busqueda-global__enviar" aria-label="Buscar">
         <Search size={18} aria-hidden="true" />

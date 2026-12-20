@@ -37,7 +37,7 @@ class ConfirmarCheckoutEmpresa
             ]);
         }
 
-        if ($session->payment_status !== 'paid' && $session->status !== 'complete') {
+        if ($session->payment_status !== 'paid') {
             throw ValidationException::withMessages([
                 'session_id' => 'El pago aún no está confirmado. Espera unos segundos e intenta de nuevo.',
             ]);

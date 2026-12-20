@@ -21,6 +21,13 @@ return Application::configure(basePath: dirname(__DIR__))
             'rol' => VerificarRol::class,
             'permiso' => VerificarPermiso::class,
         ]);
+        $middleware->redirectGuestsTo(function (Request $request): ?string {
+            if ($request->is('api/*') || $request->expectsJson()) {
+                return null;
+            }
+
+            return '/';
+        });
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

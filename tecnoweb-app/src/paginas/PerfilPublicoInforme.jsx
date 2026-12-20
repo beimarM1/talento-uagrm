@@ -7,13 +7,15 @@ export default function PerfilPublicoInforme() {
 
   return (
     <div className="contenedor contenedor--informe seccion">
-      <Link to="/#titulo-perfiles" className="enlace-accion" style={{ display: 'inline-block', marginBottom: '1rem' }}>
-        ← Volver a perfiles destacados
-      </Link>
-      <p className="seccion__descripcion" style={{ marginTop: 0 }}>
-        Informe publicado con consentimiento del egresado. Se muestra solo el código de candidato, sin datos de contacto
-        ni identidad civil.
-      </p>
+      <div className="no-print">
+        <Link to="/#titulo-perfiles" className="enlace-accion" style={{ display: 'inline-block', marginBottom: '1rem' }}>
+          ← Volver a perfiles destacados
+        </Link>
+        <p className="seccion__descripcion" style={{ marginTop: 0 }}>
+          Informe publicado con consentimiento del egresado. Se muestra solo el código de candidato, sin datos de contacto
+          ni identidad civil.
+        </p>
+      </div>
       <InformeCandidato postulacionId={codigo} consultar={obtenerInformePerfilPublico} />
     </div>
   )

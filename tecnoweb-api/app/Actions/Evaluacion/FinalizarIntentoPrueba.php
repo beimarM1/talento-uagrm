@@ -149,16 +149,18 @@ class FinalizarIntentoPrueba
                     $preguntasDim = $preguntas->where('dimension_id', $dimId);
                     $puntosObtenidosDim = 0.0;
                     $puntosMaximosDim = 0.0;
+                    $tieneRespuesta = false;
 
                     foreach ($preguntasDim as $pDim) {
+                        $puntosMaximosDim += (float) ($pDim->opciones->max('puntaje') ?? 2.0);
                         if ($respuestasIntento->has($pDim->id)) {
                             $puntosObtenidosDim += (float) $respuestasIntento->get($pDim->id)->puntaje;
-                            $puntosMaximosDim += (float) ($pDim->opciones->max('puntaje') ?? 2.0);
+                            $tieneRespuesta = true;
                         }
                     }
 
-                    if ($puntosMaximosDim <= 0) {
-                        if ($bateriaCompleta) {
+                    if (! $tieneRespuesta || $puntosMaximosDim <= 0) {
+                        if ($bateriaCompleta && $puntosMaximosDim <= 0) {
                             $decatipo = 5.50;
                         } else {
                             ResultadoDimension::query()

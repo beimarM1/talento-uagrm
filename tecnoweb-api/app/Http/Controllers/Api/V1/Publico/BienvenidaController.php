@@ -51,7 +51,13 @@ class BienvenidaController extends Controller
     public function perfiles(FiltroPublicoRequest $request): AnonymousResourceCollection
     {
         $perfiles = PerfilPublico::query()
-            ->when($this->patronBusqueda($request), fn (Builder $query, string $patron) => $query->whereLike('codigo_candidato', $patron))
+            ->when($this->patronBusqueda($request), function (Builder $query, string $patron): void {
+                $query->where(function (Builder $coincidencias) use ($patron): void {
+                    $coincidencias->whereLike('codigo_candidato', $patron)
+                        ->orWhereRaw("translate(lower(carrera), 'áéíóúüñÁÉÍÓÚÜÑ', 'aeiouunaeiouun') like ?", [$patron])
+                        ->orWhereRaw("translate(lower(facultad), 'áéíóúüñÁÉÍÓÚÜÑ', 'aeiouunaeiouun') like ?", [$patron]);
+                });
+            })
             ->when($request->filled('facultad_id'), fn (Builder $query) => $query->where('facultad_id', $request->integer('facultad_id')))
             ->when($request->filled('carrera_id'), fn (Builder $query) => $query->where('carrera_id', $request->integer('carrera_id')))
             ->when($request->boolean('solo_top'), fn (Builder $query) => $query->where('es_top', true))

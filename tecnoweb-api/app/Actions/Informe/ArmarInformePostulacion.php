@@ -61,7 +61,11 @@ class ArmarInformePostulacion
      */
     public function handle(Postulacion $postulacion): array
     {
-        $postulacion->loadMissing(['persona', 'proceso.solicitud']);
+        $postulacion->loadMissing([
+            'persona.egresados.carrera.facultad',
+            'proceso.solicitud.carrera.facultad',
+            'proceso.convocatoria.carrera.facultad',
+        ]);
 
         $resultados = ResultadoPrueba::query()
             ->with(['procesoPrueba.prueba', 'dimensiones', 'calificacionesCriterios.criterio'])
@@ -119,6 +123,8 @@ class ArmarInformePostulacion
             'resumen_puntajes' => $resumen,
             'completitud' => $completitud,
             'informe_ejecutivo' => $ejecutivo,
+            'formulario_habilidades_blandas' => $this->formularioHabilidadesBlandas($postulacion),
+            'pruebas_rendidas' => $this->pruebasRendidas($postulacion, $resultados),
         ];
     }
 
@@ -145,6 +151,11 @@ class ArmarInformePostulacion
             $edad = $persona->fecha_nacimiento->age;
         }
 
+        $egresado = $persona?->egresados?->sortByDesc('id')->first();
+        $carrera = $egresado?->carrera
+            ?? $proceso?->convocatoria?->carrera
+            ?? $solicitud?->carrera;
+
         $proceso?->loadMissing([
             'etapas' => fn ($consulta) => $consulta->where('activa', true)->orderBy('orden'),
             'etapas.pruebas' => fn ($consulta) => $consulta->where('peso', '>', 0)->with('prueba')->orderBy('orden'),
@@ -155,9 +166,12 @@ class ArmarInformePostulacion
         $subtotalPruebas = 0.0;
 
         foreach ($pruebasConPeso as $procesoPrueba) {
-            $codigo = $procesoPrueba->prueba?->codigo;
             $resultado = $resultados->firstWhere('proceso_prueba_id', $procesoPrueba->id);
-            $bruto = $this->puntajeBrutoInforme($codigo, $resultado);
+            $instrumento = $resultado
+                ? $this->instrumento($resultado)
+                : $this->instrumentoAsignado($postulacion, $procesoPrueba);
+            $codigo = $instrumento?->codigo ?? $procesoPrueba->prueba?->codigo;
+            $bruto = $this->puntajeBrutoInforme($procesoPrueba->prueba?->codigo, $resultado);
             $peso = (float) $procesoPrueba->peso;
             $ponderado = $bruto !== null ? round($bruto * ($peso / 100), 2) : null;
 
@@ -166,7 +180,7 @@ class ArmarInformePostulacion
             }
 
             $fila = [
-                'etiqueta' => $this->etiquetaEvaluacion($codigo, $procesoPrueba->prueba?->nombre),
+                'etiqueta' => $this->etiquetaFilaTabla($codigo, $instrumento?->nombre ?? $procesoPrueba->prueba?->nombre),
                 'codigo' => $codigo,
                 'coeficiente' => round($peso / 100, 2),
                 'peso' => $peso,
@@ -190,8 +204,9 @@ class ArmarInformePostulacion
             $entrevistaNorm = round(((float) $ent['total'] / (float) $ent['maximo']) * 100, 2);
         }
 
-        $total = $resumen['total_general']['puntaje'] ?? null;
-        if ($total === null && $subtotalPruebas > 0) {
+        $faltanPuntajes = collect($filas)->contains(fn (array $fila): bool => $fila['puntaje_bruto'] === null);
+        $total = $faltanPuntajes ? null : ($resumen['total_general']['puntaje'] ?? null);
+        if ($total === null && ! $faltanPuntajes && $subtotalPruebas > 0) {
             $total = round($subtotalPruebas, 2);
         }
 
@@ -199,6 +214,8 @@ class ArmarInformePostulacion
             'ficha' => [
                 'nombre' => $persona?->nombre_completo,
                 'cargo' => $cargo,
+                'carrera' => $carrera?->nombre,
+                'facultad' => $carrera?->facultad?->nombre,
                 'edad' => $edad,
                 'sexo' => null,
                 'estado_civil' => null,
@@ -212,6 +229,70 @@ class ArmarInformePostulacion
                 'entrevista_maximo' => $ent['maximo'] !== null ? round((float) $ent['maximo'], 2) : null,
                 'puntaje_total' => $total,
             ],
+        ];
+    }
+
+    /**
+     * Ítems respondidos del TMMS-24 o de habilidades blandas, en escala 1–5,
+     * para dibujar el formulario en el informe.
+     *
+     * @return array{instrumento: string, promedio: float|null, porcentaje: float|null, items: list<array{numero: int, texto: string, puntaje: int|null}>}|null
+     */
+    private function formularioHabilidadesBlandas(Postulacion $postulacion): ?array
+    {
+        $intento = IntentoPrueba::query()
+            ->with('procesoPrueba.prueba')
+            ->where('postulacion_id', $postulacion->id)
+            ->where('estado', EstadoIntento::Finalizado)
+            ->whereHas('procesoPrueba.prueba', function ($consulta): void {
+                $consulta->whereIn('codigo', ['TEST_HABILIDADES_BLANDAS', 'TMMS_24']);
+            })
+            ->orderByDesc('id')
+            ->get()
+            ->sortBy(fn (IntentoPrueba $intento) => $intento->procesoPrueba?->prueba?->codigo === 'TEST_HABILIDADES_BLANDAS' ? 0 : 1)
+            ->first();
+
+        if ($intento === null) {
+            return null;
+        }
+
+        $filas = DB::table('talento.respuesta_intento as r')
+            ->join('talento.pregunta as p', 'r.pregunta_id', '=', 'p.id')
+            ->leftJoin('talento.opcion_pregunta as o', 'r.opcion_id', '=', 'o.id')
+            ->where('r.intento_id', $intento->id)
+            ->orderBy('p.orden')
+            ->get(['p.orden', 'p.enunciado', 'o.puntaje']);
+
+        if ($filas->isEmpty()) {
+            return null;
+        }
+
+        $items = [];
+        $suma = 0;
+        $contestados = 0;
+        foreach ($filas as $indice => $fila) {
+            $puntaje = $fila->puntaje !== null ? (int) round((float) $fila->puntaje) : null;
+            if ($puntaje !== null && ($puntaje < 1 || $puntaje > 5)) {
+                $puntaje = max(1, min(5, $puntaje));
+            }
+            if ($puntaje !== null) {
+                $suma += $puntaje;
+                $contestados++;
+            }
+            $items[] = [
+                'numero' => (int) ($fila->orden ?: $indice + 1),
+                'texto' => (string) $fila->enunciado,
+                'puntaje' => $puntaje,
+            ];
+        }
+
+        $promedio = $contestados > 0 ? round($suma / $contestados, 1) : null;
+
+        return [
+            'instrumento' => $this->nombreInstrumentoIntento($intento),
+            'promedio' => $promedio,
+            'porcentaje' => $promedio !== null ? round(($promedio / 5) * 100, 1) : null,
+            'items' => $items,
         ];
     }
 
@@ -236,6 +317,39 @@ class ArmarInformePostulacion
         return $resultado->puntaje_normalizado !== null
             ? round((float) $resultado->puntaje_normalizado, 2)
             : null;
+    }
+
+    private function etiquetaFilaTabla(?string $codigo, ?string $nombre): string
+    {
+        if (in_array($codigo, ['PPA', 'CV_ANALISIS', 'ENTREVISTA'], true)) {
+            return $this->etiquetaEvaluacion($codigo, $nombre);
+        }
+
+        return $nombre ?: $this->etiquetaEvaluacion($codigo, $nombre);
+    }
+
+    private function instrumentoAsignado(Postulacion $postulacion, ProcesoPrueba $procesoPrueba): ?Prueba
+    {
+        $asignada = AsignacionPrueba::query()
+            ->with('prueba')
+            ->where('postulacion_id', $postulacion->id)
+            ->where('proceso_prueba_id', $procesoPrueba->id)
+            ->first();
+
+        return $asignada?->prueba ?? $procesoPrueba->prueba;
+    }
+
+    private function nombreInstrumentoIntento(IntentoPrueba $intento): string
+    {
+        $asignada = AsignacionPrueba::query()
+            ->with('prueba')
+            ->where('postulacion_id', $intento->postulacion_id)
+            ->where('proceso_prueba_id', $intento->proceso_prueba_id)
+            ->first();
+
+        return $asignada?->prueba?->nombre
+            ?? $intento->procesoPrueba?->prueba?->nombre
+            ?? 'Habilidades blandas';
     }
 
     private function etiquetaEvaluacion(?string $codigo, ?string $nombre): string
@@ -298,17 +412,18 @@ class ArmarInformePostulacion
             'personalidad_16pf_completa' => $personalidadCompleta,
             'factores_personalidad_con_dato' => $factoresConDato,
             'factores_personalidad_total' => 16,
-            'preguntas_16pf_respondidas' => $intento16?->respuestas()->count(),
-            'preguntas_16pf_esperadas' => $intento16?->procesoPrueba?->prueba?->limite_preguntas ?? 187,
+            'preguntas_16pf_respondidas' => $intento16 === null ? null : $this->respuestasContestadas($intento16),
+            'preguntas_16pf_esperadas' => $intento16 === null ? 187 : $this->preguntasEsperadas($intento16),
             'habilidades_blandas_completa' => $habilidadesCompletas,
             'instrumento_habilidades_blandas' => $instrumentoBlandas,
             'dimensiones_habilidades_esperadas' => $totalBlandasInstrumento,
             'dimensiones_habilidades_con_dato' => $blandasConDato,
-            'inteligencia_completa' => $this->tieneResultadoCalificado($resultados, self::PRUEBAS_INTELIGENCIA),
-            'especificas_completas' => collect($resultados)->contains(
-                fn (ResultadoPrueba $r) => $this->instrumento($r)?->familia === FamiliaPrueba::HabilidadEspecifica
-                    && $r->calificado_en !== null
-                    && ($r->puntaje_normalizado !== null || $r->puntaje_bruto !== null)
+            'inteligencia_completa' => $this->pruebaOnlineCompleta(
+                $resultados->first(fn (ResultadoPrueba $resultado) => in_array($this->instrumento($resultado)?->codigo, self::PRUEBAS_INTELIGENCIA, true)),
+            ),
+            'especificas_completas' => $this->pruebaOnlineCompleta(
+                $resultados->first(fn (ResultadoPrueba $resultado) => $this->instrumento($resultado)?->familia === FamiliaPrueba::HabilidadEspecifica
+                    || in_array($this->instrumento($resultado)?->codigo, self::PRUEBAS_ESPECIFICAS, true)),
             ),
             'entrevista_completa' => $this->tieneResultadoCalificado($resultados, ['ENTREVISTA']),
             'personalidad_psicometrica_valida' => $psicometricoValido,
@@ -413,7 +528,6 @@ class ArmarInformePostulacion
     {
         return IntentoPrueba::query()
             ->with(['procesoPrueba.prueba'])
-            ->withCount('respuestas')
             ->where('postulacion_id', $postulacion->id)
             ->whereHas('procesoPrueba.prueba', fn ($consulta) => $consulta->whereIn('codigo', ['16PF_FORMA_A', '16PF_FORMA_B']))
             ->orderByDesc('id')
@@ -422,12 +536,49 @@ class ArmarInformePostulacion
 
     private function intentoRespondioBateria(IntentoPrueba $intento): bool
     {
-        $esperadas = (int) ($intento->procesoPrueba?->prueba?->limite_preguntas ?? 187);
+        $esperadas = $this->preguntasEsperadas($intento);
         if ($esperadas <= 0) {
             return $intento->estado === EstadoIntento::Finalizado;
         }
 
-        return (int) $intento->respuestas_count >= $esperadas;
+        return $this->respuestasContestadas($intento) >= $esperadas;
+    }
+
+    private function respuestasContestadas(IntentoPrueba $intento): int
+    {
+        return (int) $intento->respuestas()->whereNotNull('opcion_id')->count();
+    }
+
+    private function preguntasEsperadas(IntentoPrueba $intento): int
+    {
+        $asignada = AsignacionPrueba::query()
+            ->with('prueba')
+            ->where('postulacion_id', $intento->postulacion_id)
+            ->where('proceso_prueba_id', $intento->proceso_prueba_id)
+            ->first()
+            ?->prueba;
+        $prueba = $asignada ?? $intento->procesoPrueba?->prueba;
+        $limite = (int) ($prueba?->limite_preguntas ?? 0);
+        if ($limite > 0) {
+            return $limite;
+        }
+
+        return $prueba === null ? 0 : (int) $prueba->preguntas()->count();
+    }
+
+    private function pruebaOnlineCompleta(?ResultadoPrueba $resultado): bool
+    {
+        if ($resultado === null || $resultado->calificado_en === null || $resultado->intento_id === null) {
+            return false;
+        }
+
+        $intento = IntentoPrueba::query()
+            ->with('procesoPrueba.prueba')
+            ->find($resultado->intento_id);
+
+        return $intento !== null
+            && $intento->estado === EstadoIntento::Finalizado
+            && $this->intentoRespondioBateria($intento);
     }
 
     /**
@@ -527,9 +678,14 @@ class ArmarInformePostulacion
 
         $entrevista = $resultados->first(fn (ResultadoPrueba $resultado) => $resultado->procesoPrueba?->prueba?->codigo === 'ENTREVISTA');
 
-        $total = DB::table('talento.v_puntaje_postulacion')
+        $vista = DB::table('talento.v_puntaje_postulacion')
             ->where('postulacion_id', $postulacion->id)
-            ->value('puntaje_total');
+            ->first(['puntaje_total', 'pruebas_calificadas', 'pruebas_configuradas']);
+        $total = $vista !== null
+            && (int) $vista->pruebas_configuradas > 0
+            && (int) $vista->pruebas_calificadas >= (int) $vista->pruebas_configuradas
+            ? $vista->puntaje_total
+            : null;
 
         return [
             'inteligencia' => $inteligencia
@@ -668,6 +824,107 @@ class ArmarInformePostulacion
             })
             ->sortByDesc(fn (ResultadoPrueba $r) => $r->calificado_en ?? $r->id)
             ->first();
+    }
+
+    /**
+     * Todas las pruebas y evaluaciones del expediente, con el libro realmente asignado.
+     *
+     * @param  Collection<int, ResultadoPrueba>  $resultados
+     * @return list<array<string, mixed>>
+     */
+    private function pruebasRendidas(Postulacion $postulacion, Collection $resultados): array
+    {
+        $intentos = IntentoPrueba::query()
+            ->with('procesoPrueba.prueba')
+            ->where('postulacion_id', $postulacion->id)
+            ->orderBy('id')
+            ->get()
+            ->keyBy('proceso_prueba_id');
+
+        $respondidas = DB::table('talento.respuesta_intento')
+            ->whereIn('intento_id', $intentos->pluck('id'))
+            ->whereNotNull('opcion_id')
+            ->selectRaw('intento_id, COUNT(*) as total')
+            ->groupBy('intento_id')
+            ->pluck('total', 'intento_id');
+
+        $resultados->loadMissing(['dimensiones.dimension', 'calificacionesCriterios.criterio', 'procesoPrueba.prueba']);
+
+        $filas = [];
+        $vistos = [];
+
+        foreach ($resultados->sortBy(fn (ResultadoPrueba $resultado) => $resultado->procesoPrueba?->orden ?? $resultado->id) as $resultado) {
+            $prueba = $this->instrumento($resultado);
+            $intento = $intentos->get($resultado->proceso_prueba_id);
+            $vistos[$resultado->proceso_prueba_id] = true;
+            $filas[] = $this->filaPruebaRendida($prueba, $resultado, $intento, (int) ($respondidas[$intento?->id] ?? 0));
+        }
+
+        foreach ($intentos as $intento) {
+            if (isset($vistos[$intento->proceso_prueba_id])) {
+                continue;
+            }
+
+            $asignada = AsignacionPrueba::query()
+                ->with('prueba')
+                ->where('postulacion_id', $postulacion->id)
+                ->where('proceso_prueba_id', $intento->proceso_prueba_id)
+                ->first();
+            $prueba = $asignada?->prueba ?? $intento->procesoPrueba?->prueba;
+            $filas[] = $this->filaPruebaRendida($prueba, null, $intento, (int) ($respondidas[$intento->id] ?? 0));
+        }
+
+        return $filas;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function filaPruebaRendida(?Prueba $prueba, ?ResultadoPrueba $resultado, ?IntentoPrueba $intento, int $respondidas): array
+    {
+        $esperadas = $prueba?->limite_preguntas;
+        if ($esperadas === null && $prueba !== null && $intento !== null) {
+            $esperadas = $prueba->preguntas()->count();
+        }
+
+        $dimensiones = $resultado?->dimensiones
+            ? $resultado->dimensiones
+                ->sortBy(fn ($fila) => $fila->dimension?->orden ?? $fila->dimension_id)
+                ->map(fn ($fila) => [
+                    'nombre' => $fila->dimension?->nombre ?? $fila->dimension?->factor ?? 'Dimensión',
+                    'factor' => $fila->dimension?->factor,
+                    'valor' => $fila->valor !== null ? round((float) $fila->valor, 2) : null,
+                    'bruto' => $fila->puntuacion_bruta !== null ? round((float) $fila->puntuacion_bruta, 2) : null,
+                ])
+                ->values()
+                ->all()
+            : [];
+
+        $criterios = $resultado?->calificacionesCriterios
+            ? $resultado->calificacionesCriterios
+                ->map(fn ($nota) => [
+                    'nombre' => $nota->criterio?->nombre ?? 'Criterio',
+                    'puntaje' => $nota->puntaje !== null ? round((float) $nota->puntaje, 2) : null,
+                    'maximo' => $nota->criterio?->puntaje_maximo !== null ? round((float) $nota->criterio->puntaje_maximo, 2) : null,
+                ])
+                ->values()
+                ->all()
+            : [];
+
+        return [
+            'codigo' => $prueba?->codigo,
+            'nombre' => $prueba?->nombre ?? 'Prueba',
+            'familia' => $prueba?->familia?->value ?? $prueba?->familia,
+            'tipo' => $prueba?->tipo?->value ?? $prueba?->tipo,
+            'estado' => $intento?->estado?->value ?? ($resultado?->calificado_en ? 'CALIFICADA' : 'PENDIENTE'),
+            'respondidas' => $intento ? $respondidas : null,
+            'esperadas' => $esperadas !== null ? (int) $esperadas : null,
+            'puntaje_bruto' => $resultado?->puntaje_bruto !== null ? round((float) $resultado->puntaje_bruto, 2) : null,
+            'puntaje_maximo' => $resultado?->puntaje_maximo !== null ? round((float) $resultado->puntaje_maximo, 2) : null,
+            'puntaje' => $resultado?->puntaje_normalizado !== null ? round((float) $resultado->puntaje_normalizado, 2) : null,
+            'dimensiones' => $dimensiones,
+            'criterios' => $criterios,
+        ];
     }
 
     private function instrumento(ResultadoPrueba $resultado): ?Prueba

@@ -80,7 +80,9 @@ class AvanzarEtapaTrasResultados
             if ($esPsicologica) {
                 $postulacion->update([
                     'estado' => EstadoPostulacion::NoAprobada,
-                    'motivo_cierre' => 'No alcanzó el puntaje mínimo en una o más pruebas de la etapa psicológica.',
+                    'motivo_cierre' => $this->hay16PfIncompleto($resultados, $cupos, $requeridas)
+                        ? 'No completó el cuestionario 16PF de la etapa psicológica.'
+                        : 'No alcanzó el puntaje mínimo en una o más pruebas de la etapa psicológica.',
                 ]);
                 $this->revertirEtapasPosteriores($postulacion, $procesoEtapa->orden, incluirAprobadas: true);
             }
@@ -127,7 +129,7 @@ class AvanzarEtapaTrasResultados
     }
 
     /**
-     * El 16PF se exige completar pero no descarta por % bajo (es perfil, no cut score).
+     * El 16PF no descarta por perfil bajo. Si la batería quedó incompleta, la etapa no se aprueba.
      */
     private function debeReprobarPorResultado(ResultadoPrueba $resultado, ProcesoPrueba $cupo): bool
     {
@@ -135,12 +137,44 @@ class AvanzarEtapaTrasResultados
             return false;
         }
 
-        $codigo = $cupo->prueba?->codigo ?? '';
-        if (in_array($codigo, ['16PF_FORMA_A', '16PF_FORMA_B'], true)) {
-            return false;
+        if ($this->esCupo16Pf($cupo)) {
+            return $this->perfil16PfIncompleto($resultado);
         }
 
         return ! $resultado->aprobada;
+    }
+
+    /**
+     * @param  Collection<int, ResultadoPrueba>  $resultados
+     * @param  Collection<int, ProcesoPrueba>  $cupos
+     * @param  Collection<int, int>  $requeridas
+     */
+    private function hay16PfIncompleto(Collection $resultados, Collection $cupos, Collection $requeridas): bool
+    {
+        return $resultados
+            ->filter(fn (ResultadoPrueba $resultado) => $requeridas->contains($resultado->proceso_prueba_id))
+            ->contains(function (ResultadoPrueba $resultado) use ($cupos) {
+                $cupo = $cupos->get($resultado->proceso_prueba_id);
+
+                return $cupo && $cupo->obligatoria && $this->esCupo16Pf($cupo) && $this->perfil16PfIncompleto($resultado);
+            });
+    }
+
+    private function esCupo16Pf(ProcesoPrueba $cupo): bool
+    {
+        $codigo = $cupo->prueba?->codigo ?? '';
+
+        return in_array($codigo, ['16PF_FORMA_A', '16PF_FORMA_B'], true);
+    }
+
+    private function perfil16PfIncompleto(ResultadoPrueba $resultado): bool
+    {
+        if (! $resultado->aprobada) {
+            return true;
+        }
+
+        return $resultado->valido_psicometrico !== null
+            && ! filter_var($resultado->valido_psicometrico, FILTER_VALIDATE_BOOLEAN);
     }
 
     private function idsPruebasRequeridas(Postulacion $postulacion, ProcesoEtapa $procesoEtapa): Collection

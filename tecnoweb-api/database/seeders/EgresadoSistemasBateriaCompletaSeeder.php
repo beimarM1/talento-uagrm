@@ -92,9 +92,9 @@ class EgresadoSistemasBateriaCompletaSeeder extends Seeder
             'anio_egreso' => 2025,
             'ppa' => '72.00',
             'carrera_like' => '%Ingeniería de Sistemas%',
-            /** 0 = opción de menor puntaje en cada ítem; solo importa completar la batería. */
+            /** La batería cognitiva se completa con la opción de menor puntaje. */
             'calidad_psico' => 0.0,
-            'likert_patron' => [1],
+            'likert_patron' => [3, 4, 2, 5, 4, 3, 5, 2],
         ];
     }
 

@@ -16,6 +16,17 @@ class ResultadoDimension extends Model
     protected $primaryKey = 'resultado_prueba_id';
 
     /**
+     * La fila se identifica por resultado y dimensión. Sin la dimensión,
+     * un guardado reescribe todos los factores del mismo resultado.
+     */
+    protected function setKeysForSaveQuery($query)
+    {
+        return $query
+            ->where('resultado_prueba_id', $this->getAttribute('resultado_prueba_id'))
+            ->where('dimension_id', $this->getAttribute('dimension_id'));
+    }
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>

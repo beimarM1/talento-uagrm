@@ -92,39 +92,15 @@ function ContenidoBienvenida({ busqueda }) {
     setPagina(1)
   }
 
-  const filtrosConvocatorias = (
-    <>
-      <form
-        className="filtros filtros--convocatorias"
-        aria-label="Filtrar convocatorias y perfiles"
-        onSubmit={(e) => e.preventDefault()}
-      >
-        <label className="filtros__campo">
-          <span>Facultad</span>
-          <select value={filtros.facultad_id} onChange={cambiarFacultad} disabled={!facultades.datos}>
-            <option value="">Todas las facultades</option>
-            {facultades.datos?.map((facultad) => (
-              <option key={facultad.id} value={facultad.id}>
-                {facultad.nombre}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <label className="filtros__campo">
-          <span>Carrera</span>
-          <select value={filtros.carrera_id} onChange={cambiarCarrera} disabled={!facultades.datos}>
-            <option value="">Todas las carreras</option>
-            {carreras.map((carrera) => (
-              <option key={carrera.id} value={carrera.id}>
-                {carrera.nombre}
-              </option>
-            ))}
-          </select>
-        </label>
-      </form>
-      {facultades.error && <ErrorCarga error={facultades.error} onReintentar={facultades.reintentar} />}
-    </>
+  const hayFiltroCarrera = Boolean(filtros.facultad_id || filtros.carrera_id)
+  const filtrosCarrera = (
+    <FiltrosFacultadCarrera
+      facultades={facultades}
+      carreras={carreras}
+      filtros={filtros}
+      onFacultad={cambiarFacultad}
+      onCarrera={cambiarCarrera}
+    />
   )
 
   const seccionConvocatorias = (
@@ -133,7 +109,7 @@ function ContenidoBienvenida({ busqueda }) {
       usuario={usuario}
       convocatorias={convocatorias}
       idSeccion={inicioPublico ? 'convocatorias' : undefined}
-      filtros={filtrosConvocatorias}
+      filtros={filtrosCarrera}
     />
   )
 
@@ -148,6 +124,8 @@ function ContenidoBienvenida({ busqueda }) {
       pagina={pagina}
       verTodosPerfiles={verTodosPerfiles}
       setVerTodosPerfiles={setVerTodosPerfiles}
+      filtros={filtrosCarrera}
+      hayFiltroCarrera={hayFiltroCarrera}
     />
   )
 
@@ -272,6 +250,43 @@ function SeccionComoFunciona() {
   )
 }
 
+function FiltrosFacultadCarrera({ facultades, carreras, filtros, onFacultad, onCarrera }) {
+  return (
+    <>
+      <form
+        className="filtros filtros--convocatorias"
+        aria-label="Filtrar por facultad y carrera"
+        onSubmit={(e) => e.preventDefault()}
+      >
+        <label className="filtros__campo">
+          <span>Facultad</span>
+          <select value={filtros.facultad_id} onChange={onFacultad} disabled={!facultades.datos}>
+            <option value="">Todas las facultades</option>
+            {facultades.datos?.map((facultad) => (
+              <option key={facultad.id} value={facultad.id}>
+                {facultad.nombre}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label className="filtros__campo">
+          <span>Carrera</span>
+          <select value={filtros.carrera_id} onChange={onCarrera} disabled={!facultades.datos}>
+            <option value="">Todas las carreras</option>
+            {carreras.map((carrera) => (
+              <option key={carrera.id} value={carrera.id}>
+                {carrera.nombre}
+              </option>
+            ))}
+          </select>
+        </label>
+      </form>
+      {facultades.error && <ErrorCarga error={facultades.error} onReintentar={facultades.reintentar} />}
+    </>
+  )
+}
+
 function SeccionConvocatorias({ busqueda, usuario, convocatorias, idSeccion, filtros }) {
   return (
     <section
@@ -349,11 +364,13 @@ function SeccionPerfiles({
   setPagina,
   verTodosPerfiles,
   setVerTodosPerfiles,
+  filtros,
+  hayFiltroCarrera,
 }) {
   const titulo = busqueda ? 'Perfiles publicados' : 'Perfiles destacados'
   const lista = perfiles.datos?.data ?? []
   const hayMas = (perfiles.datos?.meta?.total ?? lista.length) > PREVIEW_PERFILES
-  const listaVista = inicioPublico && !verTodosPerfiles ? lista.slice(0, PREVIEW_PERFILES) : lista
+  const listaVista = inicioPublico && !verTodosPerfiles && !hayFiltroCarrera ? lista.slice(0, PREVIEW_PERFILES) : lista
 
   return (
     <section
@@ -383,6 +400,8 @@ function SeccionPerfiles({
         contacto.
       </p>
 
+      {filtros}
+
       {perfiles.error && <ErrorCarga error={perfiles.error} onReintentar={perfiles.reintentar} />}
 
       {perfiles.datos === null && !perfiles.error && <Esqueleto cantidad={inicioPublico ? 3 : 2} />}
@@ -393,13 +412,17 @@ function SeccionPerfiles({
             titulo={
               busqueda
                 ? 'No se encontraron perfiles publicados'
-                : inicioPublico
-                  ? 'Pronto verás aquí perfiles destacados'
-                  : 'Aún no hay perfiles publicados'
+                : hayFiltroCarrera
+                  ? 'No hay perfiles publicados con estos filtros'
+                  : inicioPublico
+                    ? 'Pronto verás aquí perfiles destacados'
+                    : 'Aún no hay perfiles publicados'
             }
           >
             {busqueda ? (
-              'Prueba con otro código de candidato.'
+              'Prueba con otra carrera, facultad o código de candidato.'
+            ) : hayFiltroCarrera ? (
+              'Prueba con otra carrera o facultad.'
             ) : inicioPublico ? (
               <>
                 <p>

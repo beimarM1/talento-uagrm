@@ -5,12 +5,12 @@ const ALTO_GRAFICO = 280
 const ALTO_GRAFICO_COMPACTO = 200
 
 const HORIZONTAL = {
-  margenArriba: 20,
-  margenAbajo: 16,
-  margenDerecha: 20,
-  anchoEtiquetas: 148,
-  anchoGrafico: 440,
-  altoFila: 24,
+  margenArriba: 22,
+  margenAbajo: 18,
+  margenDerecha: 16,
+  anchoEtiquetas: 176,
+  anchoGrafico: 420,
+  altoFila: 28,
 }
 
 function valorEnEje(valor) {
@@ -90,11 +90,11 @@ function GraficoHorizontal({ datos, compacto, aproximacion, personalidadCompleta
           </span>
         )}
       </div>
-      <motionAvisoCurva datos={datos} />
+      <AvisoCurva datos={datos} />
       <div className="informe-ejecutivo__grafico-leyenda">
         <span><i className="informe-ejecutivo__muestra informe-ejecutivo__muestra--ideal" aria-hidden /> Perfil ideal</span>
         <span><i className="informe-ejecutivo__muestra informe-ejecutivo__muestra--real" aria-hidden /> Perfil real</span>
-        <span className="informe-ejecutivo__leyenda-media">Escala 0–10 · banda 4–7</span>
+        <span className="informe-ejecutivo__leyenda-media">Eje horizontal: estenes 0–10 · sombreado = promedio 4–7</span>
       </div>
       <div className="informe-ejecutivo__grafico-scroll">
         <svg
@@ -138,12 +138,12 @@ function GraficoHorizontal({ datos, compacto, aproximacion, personalidadCompleta
           {datos.map((fila, indice) => (
             <text
               key={fila.codigo ?? indice}
-              x={4}
+              x={anchoEtiquetas - 10}
               y={yFila(indice) + 4}
               className="informe-ejecutivo__eje-factor"
-              textAnchor="start"
+              textAnchor="end"
             >
-              {nombreFactor16Pf(fila)}
+              {fila.codigo ? `${fila.codigo} · ${nombreFactor16Pf(fila)}` : nombreFactor16Pf(fila)}
             </text>
           ))}
         </svg>
@@ -152,7 +152,7 @@ function GraficoHorizontal({ datos, compacto, aproximacion, personalidadCompleta
   )
 }
 
-function motionAvisoCurva({ datos }) {
+function AvisoCurva({ datos }) {
   const valoresIdeales = datos.map((f) => f.esten_ideal).filter((v) => v != null)
   const valoresReales = datos.map((f) => f.esten_real).filter((v) => v != null)
   const curvaPlana =
@@ -195,12 +195,12 @@ export default function GraficoLineas16Pf({
     )
   }
 
-  const pasoMin = 46
+  const pasoMin = etiquetasNombres ? 64 : 46
   const ancho = compacto
     ? Math.min(720, Math.max(640, datos.length * pasoMin + MARGEN.izquierda + MARGEN.derecha))
     : Math.max(760, datos.length * pasoMin + MARGEN.izquierda + MARGEN.derecha)
-  const alto = compacto ? ALTO_GRAFICO_COMPACTO : ALTO_GRAFICO
-  const margenAbajo = MARGEN.abajo
+  const margenAbajo = etiquetasNombres ? 92 : MARGEN.abajo
+  const alto = (compacto ? ALTO_GRAFICO_COMPACTO : ALTO_GRAFICO) + (etiquetasNombres ? 54 : 0)
   const anchoUtil = ancho - MARGEN.izquierda - MARGEN.derecha
   const altoUtil = alto - MARGEN.arriba - margenAbajo
   const pasoX = datos.length > 1 ? anchoUtil / (datos.length - 1) : 0
@@ -266,7 +266,7 @@ export default function GraficoLineas16Pf({
           </span>
         )}
       </div>
-      <motionAvisoCurva datos={datos} />
+      <AvisoCurva datos={datos} />
       <div className="informe-ejecutivo__grafico-leyenda">
         <span><i className="informe-ejecutivo__muestra informe-ejecutivo__muestra--ideal" aria-hidden /> Perfil ideal</span>
         <span><i className="informe-ejecutivo__muestra informe-ejecutivo__muestra--real" aria-hidden /> Perfil real</span>
@@ -274,8 +274,10 @@ export default function GraficoLineas16Pf({
       </div>
       <div className="informe-ejecutivo__grafico-scroll">
         <svg
-          className="informe-ejecutivo__svg"
+          className={etiquetasNombres ? 'informe-ejecutivo__svg informe-ejecutivo__svg--nominal' : 'informe-ejecutivo__svg'}
           viewBox={`0 0 ${ancho} ${alto}`}
+          width={etiquetasNombres ? ancho : undefined}
+          height={etiquetasNombres ? alto : undefined}
           preserveAspectRatio="xMidYMid meet"
           role="img"
           aria-label="Gráfico de líneas del perfil 16PF, escala 0 a 10"
@@ -306,22 +308,22 @@ export default function GraficoLineas16Pf({
           {marcasSerie('esten_real', 'real')}
           {datos.map((fila, indice) => {
             const x = MARGEN.izquierda + pasoX * indice
-            const rotulo = fila.codigo ?? String(indice + 1)
-            const yEtiqueta = alto - 12
+            const codigo = fila.codigo ?? String(indice + 1)
+            const yEtiqueta = MARGEN.arriba + altoUtil + 16
+            const rotulo = etiquetasNombres ? `${codigo} · ${nombreFactor16Pf(fila)}` : codigo
             return (
-              <text key={fila.codigo ?? indice} x={x} y={yEtiqueta} textAnchor="middle" className="informe-ejecutivo__eje-x">
+              <text
+                key={fila.codigo ?? indice}
+                x={x}
+                y={yEtiqueta}
+                textAnchor={etiquetasNombres ? 'end' : 'middle'}
+                className="informe-ejecutivo__eje-x"
+                transform={etiquetasNombres ? `rotate(-58 ${x} ${yEtiqueta})` : undefined}
+              >
                 {rotulo}
               </text>
             )
           })}
-          <text
-            x={(ancho + MARGEN.izquierda - MARGEN.derecha) / 2}
-            y={alto - 1}
-            className="informe-ejecutivo__eje-etiqueta"
-            textAnchor="middle"
-          >
-            Factores
-          </text>
         </svg>
       </div>
     </figure>

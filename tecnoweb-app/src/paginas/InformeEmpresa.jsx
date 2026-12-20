@@ -38,7 +38,7 @@ export default function InformeEmpresa() {
   return (
     <div className="contenedor contenedor--informe seccion">
       <Link className="no-print" to="/empresa">← Volver a mis solicitudes</Link>
-      <InformeCandidato key={id} postulacionId={id} consultar={obtenerInformeEmpresa} contextoEmpresa
+      <InformeCandidato key={id} postulacionId={id} consultar={obtenerInformeEmpresa}
         acciones={informe => <Recepcion informe={informe} />} />
     </div>
   )

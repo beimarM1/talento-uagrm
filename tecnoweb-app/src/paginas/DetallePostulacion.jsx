@@ -315,6 +315,7 @@ export default function DetallePostulacion() {
 
   return (
     <div className={esEnPanel ? '' : 'contenedor seccion'}>
+      <div className="no-print">
       <nav aria-label="Navegación secundaria" style={{ marginBottom: '1.25rem' }}>
         <Link to={enPanel ? '/panel/postulaciones' : '/mi-cuenta'} className="enlace-accion" style={{ fontSize: '0.95rem' }}>
           {enPanel ? '← Volver al listado de postulaciones' : '← Volver a mi cuenta'}
@@ -611,8 +612,11 @@ export default function DetallePostulacion() {
         </section>
       )}
 
+      </div>
+
       {puedeInforme && <InformeCandidato postulacionId={id} />}
 
+      <div className="no-print">
       {(puedeVerRankingProceso || (!enPanel && ['PENDIENTE', 'APROBADA', 'REPROBADA'].includes(etapaSeleccion?.estado))) && (
         <section className="tarjeta" aria-labelledby="titulo-paso8" style={{ marginTop: '1.5rem' }}>
           <h2 id="titulo-paso8">Selección final y adjudicación</h2>
@@ -663,6 +667,7 @@ export default function DetallePostulacion() {
           }}
         />
       )}
+      </div>
     </div>
   )
 }

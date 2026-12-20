@@ -137,6 +137,42 @@ class BienvenidaTest extends TestCase
             ->assertJsonCount(0, 'data');
     }
 
+    public function test_busqueda_de_perfiles_encuentra_por_carrera_y_facultad(): void
+    {
+        $facultad = Facultad::factory()->create(['nombre' => 'Facultad de Tecnología']);
+        $carrera = Carrera::factory()->for($facultad)->create(['nombre' => 'Ingeniería Civil']);
+        $proceso = $this->crearConvocatoria($carrera);
+        $publico = $this->publicarEnRanking($proceso, $this->crearEgresado($carrera), posicion: 1, consiente: true);
+        $otraCarrera = Carrera::factory()->create(['nombre' => 'Derecho']);
+        $this->publicarEnRanking($this->crearConvocatoria($otraCarrera), $this->crearEgresado($otraCarrera), posicion: 1, consiente: true);
+
+        foreach (['ingenieria civil', 'tecnologia'] as $termino) {
+            $this->getJson(route('publico.perfiles', ['q' => $termino]))
+                ->assertOk()
+                ->assertJsonPath('meta.total', 1)
+                ->assertJsonPath('data.0.codigo_candidato', $publico->codigo);
+        }
+    }
+
+    public function test_perfiles_filtra_por_carrera_y_por_facultad(): void
+    {
+        $carrera = Carrera::factory()->create();
+        $proceso = $this->crearConvocatoria($carrera);
+        $publico = $this->publicarEnRanking($proceso, $this->crearEgresado($carrera), posicion: 1, consiente: true);
+        $otraCarrera = Carrera::factory()->create();
+        $this->publicarEnRanking($this->crearConvocatoria($otraCarrera), $this->crearEgresado($otraCarrera), posicion: 1, consiente: true);
+
+        $this->getJson(route('publico.perfiles', ['carrera_id' => $carrera->id]))
+            ->assertOk()
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.codigo_candidato', $publico->codigo);
+
+        $this->getJson(route('publico.perfiles', ['facultad_id' => $carrera->facultad_id]))
+            ->assertOk()
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.codigo_candidato', $publico->codigo);
+    }
+
     public function test_busqueda_rechaza_terminos_de_mas_de_cien_caracteres(): void
     {
         $this->getJson(route('publico.convocatorias', ['q' => str_repeat('a', 101)]))

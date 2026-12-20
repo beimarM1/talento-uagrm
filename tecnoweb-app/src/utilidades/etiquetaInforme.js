@@ -21,5 +21,5 @@ const ETIQUETAS = {
 
 export function etiquetaFilaInforme(fila) {
   if (!fila) return '—'
-  return ETIQUETAS[fila.codigo] ?? fila.etiqueta ?? fila.codigo ?? 'Evaluación'
+  return fila.etiqueta ?? ETIQUETAS[fila.codigo] ?? fila.codigo ?? 'Evaluación'
 }

@@ -1,4 +1,8 @@
+import { useRef, useState } from 'react'
+import GraficoFormularioBlandas from './GraficoFormularioBlandas.jsx'
 import GraficoLineas16Pf from './GraficoLineas16Pf.jsx'
+import ResultadosPruebasInforme from './ResultadosPruebasInforme.jsx'
+import { descargarInformePdf } from '../utilidades/descargarInformePdf.js'
 import { etiquetaFilaInforme } from '../utilidades/etiquetaInforme.js'
 import { faltantesCalificacionTabla } from '../utilidades/faltantesInforme.js'
 import { mostrarCargo } from '../utilidades/empresaPresentacion.js'
@@ -20,8 +24,14 @@ export default function InformeEjecutivo({
   compatibilidad,
   aproximacionPersonalidad,
   completitud,
+  formularioBlandas = null,
+  pruebasRendidas = null,
   modoAnonimo = false,
 }) {
+  const hojaRef = useRef(null)
+  const [descargando, setDescargando] = useState(false)
+  const [errorPdf, setErrorPdf] = useState('')
+
   if (!ejecutivo) return null
 
   const { ficha, tabla_ponderada: tabla, totales } = ejecutivo
@@ -29,53 +39,81 @@ export default function InformeEjecutivo({
   const faltantes = faltantesCalificacionTabla(tabla)
   const puntajeProvisional = faltantes.length > 0
 
-  function imprimir() {
-    window.print()
+  async function descargarPdf() {
+    if (descargando) return
+    setDescargando(true)
+    setErrorPdf('')
+    try {
+      await descargarInformePdf(hojaRef.current, ficha?.codigo)
+    } catch {
+      setErrorPdf('No se pudo generar el PDF del informe. Inténtalo de nuevo.')
+    } finally {
+      setDescargando(false)
+    }
   }
 
   return (
-    <article className="informe-ejecutivo" aria-labelledby="titulo-evaluacion-candidato">
+    <article ref={hojaRef} className="informe-ejecutivo" aria-labelledby="titulo-evaluacion-candidato">
       <div className="informe-ejecutivo__acciones no-print">
-        <button type="button" className="boton boton--secundario boton--chico" onClick={imprimir}>
-          Imprimir / PDF
+        <button
+          type="button"
+          className="boton boton--secundario boton--chico"
+          onClick={descargarPdf}
+          disabled={descargando}
+        >
+          {descargando ? 'Preparando PDF…' : 'Descargar PDF'}
         </button>
+        {errorPdf && <p className="informe-ejecutivo__error-pdf" role="alert">{errorPdf}</p>}
       </div>
 
       <header className="informe-ejecutivo__cabecera">
         <div>
           <h2 id="titulo-evaluacion-candidato">Evaluación del candidato</h2>
+          <p className="informe-ejecutivo__subtitulo">
+            Código <strong>{ficha?.codigo ?? '—'}</strong>
+          </p>
         </div>
-        {mostrarFoto ? (
-          <img className="informe-ejecutivo__foto-img" src={ficha.foto_url} alt="" />
-        ) : null}
       </header>
 
-      <dl className="informe-ejecutivo__ficha informe-ejecutivo__ficha--banda">
-        {!modoAnonimo && ficha?.nombre ? (
-          <div>
-            <dt>Nombre</dt>
-            <dd>{ficha.nombre}</dd>
-          </div>
-        ) : null}
-        <div>
-          <dt>Código</dt>
-          <dd>
-            <code>{ficha?.codigo ?? '—'}</code>
-          </dd>
+      <div className="informe-ejecutivo__portada">
+        <table className="informe-ejecutivo__datos">
+          <tbody>
+            <tr>
+              <th scope="row">{modoAnonimo ? 'Postulante' : 'Nombre'}</th>
+              <td colSpan={3}>
+                {modoAnonimo ? `${ficha?.codigo ?? '—'} (identidad reservada)` : (ficha?.nombre || '—')}
+              </td>
+            </tr>
+            <tr>
+              <th scope="row">Cargo</th>
+              <td colSpan={3}>{ficha?.cargo ? (modoAnonimo ? ficha.cargo : mostrarCargo(ficha.cargo)) : '—'}</td>
+            </tr>
+            {(ficha?.carrera || ficha?.facultad) && (
+              <tr>
+                <th scope="row">Carrera</th>
+                <td colSpan={3}>
+                  {[ficha.carrera, ficha.facultad].filter(Boolean).join(' · ')}
+                </td>
+              </tr>
+            )}
+            {!modoAnonimo && ficha?.edad != null && (
+              <tr>
+                <th scope="row">Edad</th>
+                <td>{ficha.edad} años</td>
+                <th scope="row">Código</th>
+                <td><code>{ficha?.codigo ?? '—'}</code></td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+        <div className="informe-ejecutivo__foto">
+          {mostrarFoto ? (
+            <img className="informe-ejecutivo__foto-img" src={ficha.foto_url} alt="" />
+          ) : (
+            <span>Sin fotografía</span>
+          )}
         </div>
-        {ficha?.cargo ? (
-          <div>
-            <dt>Cargo</dt>
-            <dd>{modoAnonimo ? ficha.cargo : mostrarCargo(ficha.cargo)}</dd>
-          </div>
-        ) : null}
-        {!modoAnonimo && ficha?.edad != null ? (
-          <div>
-            <dt>Edad</dt>
-            <dd>{ficha.edad} años</dd>
-          </div>
-        ) : null}
-      </dl>
+      </div>
 
       {completitud?.mensaje && (
         <p className="informe-ejecutivo__aviso-curva" role="status">
@@ -146,13 +184,24 @@ export default function InformeEjecutivo({
         </div>
       )}
 
+      <ResultadosPruebasInforme pruebas={pruebasRendidas} />
+
       <GraficoLineas16Pf
         filas={perfilPersonalidad ?? []}
         aproximacion={aproximacionPersonalidad}
         personalidadCompleta={Boolean(completitud?.personalidad_16pf_completa)}
         etiquetasNombres
-        compacto
+        layoutHorizontal
       />
+
+      {formularioBlandas?.items?.length ? (
+        <GraficoFormularioBlandas formulario={formularioBlandas} />
+      ) : completitud?.habilidades_blandas_completa ? (
+        <p className="informe-ejecutivo__nota-tabla">
+          Las habilidades blandas de este expediente están en Pruebas realizadas, por dimensiones.
+          El formulario de 1 a 5 aparece cuando cada respuesta quedó registrada.
+        </p>
+      ) : null}
 
       <aside className="informe-ejecutivo__nota-secundaria" aria-labelledby="nota-metricas-informe">
         <h3 id="nota-metricas-informe" className="informe-ejecutivo__nota-secundaria-titulo">

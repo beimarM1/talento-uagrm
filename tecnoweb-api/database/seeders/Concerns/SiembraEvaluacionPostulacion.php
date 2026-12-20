@@ -63,6 +63,27 @@ trait SiembraEvaluacionPostulacion
     }
 
     /**
+     * Personalidad y habilidades blandas no tienen una respuesta correcta.
+     * Cada postulante recibe un patrón distinto para que el informe no quede plano.
+     */
+    protected function opcionDePerfil(Collection $opciones, int $postulacionId, int $clave): ?OpcionPregunta
+    {
+        $ordenadas = $opciones->sortBy('puntaje')->values();
+        if ($ordenadas->isEmpty()) {
+            return null;
+        }
+
+        $indice = ($postulacionId + $clave) % $ordenadas->count();
+
+        return $ordenadas[$indice];
+    }
+
+    protected function esPruebaDePerfil(?string $codigo): bool
+    {
+        return in_array($codigo, ['16PF_FORMA_A', '16PF_FORMA_B', 'TEST_HABILIDADES_BLANDAS', 'TMMS_24'], true);
+    }
+
+    /**
      * Misma lógica que {@see AvanzarEtapaTrasResultados::reconciliarPostulacion()}.
      */
     protected function idsPruebasRequeridasEtapa(Postulacion $postulacion, ProcesoEtapa $procesoEtapa): Collection
@@ -144,7 +165,10 @@ trait SiembraEvaluacionPostulacion
             }
 
             foreach ($preguntas as $p) {
-                $opcion = $this->opcionPorCalidad($p->opciones, $calidadPsico);
+                $esBlandas = in_array($pp->prueba?->codigo, ['TEST_HABILIDADES_BLANDAS', 'TMMS_24'], true);
+                $opcion = $this->esPruebaDePerfil($pp->prueba?->codigo)
+                    ? $this->opcionDePerfil($p->opciones, (int) $postulacion->id, $esBlandas ? (int) $p->orden : (int) ($p->dimension_id ?? $p->orden))
+                    : $this->opcionPorCalidad($p->opciones, $calidadPsico);
                 if ($opcion) {
                     $guardar->handle($candidato, $intento, $p->id, $opcion->id);
                 }
